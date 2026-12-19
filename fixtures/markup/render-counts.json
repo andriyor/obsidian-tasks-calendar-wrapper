@@ -10,7 +10,7 @@
       "DateHeader": 19,
       "NormalDateContent": 19,
       "QuickEntry": 1,
-      "MultiSelect": 0,
+      "QuickFilters": 1,
       "TodayFocus": 1,
       "Counters": 1,
       "CounterItem": 3,
@@ -26,8 +26,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "new",
-      "TodayFocusEventHandlersContext": "new",
-      "UserOptionContext": "new"
+      "ViewActions": "new"
     }
   },
   {
@@ -41,7 +40,7 @@
       "DateHeader": 1,
       "NormalDateContent": 1,
       "QuickEntry": 1,
-      "MultiSelect": 0,
+      "QuickFilters": 1,
       "TodayFocus": 1,
       "Counters": 1,
       "CounterItem": 3,
@@ -57,8 +56,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -68,14 +66,14 @@
       "ObsidianBridge": 0,
       "TimelineView": 1,
       "YearView": 4,
-      "YearHeader": 4,
-      "DateHeader": 0,
-      "NormalDateContent": 0,
-      "QuickEntry": 0,
-      "MultiSelect": 0,
-      "TodayFocus": 0,
-      "Counters": 0,
-      "CounterItem": 0,
+      "YearHeader": 0,
+      "DateHeader": 1,
+      "NormalDateContent": 1,
+      "QuickEntry": 1,
+      "QuickFilters": 1,
+      "TodayFocus": 1,
+      "Counters": 1,
+      "CounterItem": 3,
       "TaskRow": 0,
       "StripWithIcon": 0,
       "Content": 0,
@@ -84,26 +82,25 @@
       "DateStatusBadge": 0,
       "ModifyBadge": 0,
       "TaskItemView": 0,
-      "DateView": 0
+      "DateView": 1
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
     "operation": "settings push with equal options",
     "startState": "light-today-all-days-no-counter",
     "renders": {
-      "ObsidianBridge": 1,
-      "TimelineView": 1,
-      "YearView": 4,
-      "YearHeader": 4,
+      "ObsidianBridge": 0,
+      "TimelineView": 0,
+      "YearView": 0,
+      "YearHeader": 0,
       "DateHeader": 0,
       "NormalDateContent": 0,
       "QuickEntry": 0,
-      "MultiSelect": 0,
+      "QuickFilters": 0,
       "TodayFocus": 0,
       "Counters": 0,
       "CounterItem": 0,
@@ -119,8 +116,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -134,7 +130,7 @@
       "DateHeader": 19,
       "NormalDateContent": 19,
       "QuickEntry": 1,
-      "MultiSelect": 0,
+      "QuickFilters": 1,
       "TodayFocus": 1,
       "Counters": 1,
       "CounterItem": 3,
@@ -150,8 +146,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "new"
+      "ViewActions": "same"
     }
   },
   {
@@ -165,7 +160,7 @@
       "DateHeader": 0,
       "NormalDateContent": 0,
       "QuickEntry": 0,
-      "MultiSelect": 0,
+      "QuickFilters": 0,
       "TodayFocus": 0,
       "Counters": 0,
       "CounterItem": 0,
@@ -181,8 +176,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -196,7 +190,7 @@
       "DateHeader": 19,
       "NormalDateContent": 19,
       "QuickEntry": 1,
-      "MultiSelect": 0,
+      "QuickFilters": 2,
       "TodayFocus": 1,
       "Counters": 1,
       "CounterItem": 3,
@@ -212,8 +206,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -227,7 +220,7 @@
       "DateHeader": 0,
       "NormalDateContent": 0,
       "QuickEntry": 0,
-      "MultiSelect": 0,
+      "QuickFilters": 0,
       "TodayFocus": 0,
       "Counters": 0,
       "CounterItem": 0,
@@ -243,8 +236,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -258,7 +250,7 @@
       "DateHeader": 0,
       "NormalDateContent": 0,
       "QuickEntry": 0,
-      "MultiSelect": 0,
+      "QuickFilters": 0,
       "TodayFocus": 0,
       "Counters": 0,
       "CounterItem": 0,
@@ -274,8 +266,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -286,10 +277,10 @@
       "TimelineView": 1,
       "YearView": 4,
       "YearHeader": 4,
-      "DateHeader": 3,
-      "NormalDateContent": 3,
-      "QuickEntry": 6,
-      "MultiSelect": 10,
+      "DateHeader": 2,
+      "NormalDateContent": 2,
+      "QuickEntry": 1,
+      "QuickFilters": 5,
       "TodayFocus": 1,
       "Counters": 1,
       "CounterItem": 3,
@@ -301,12 +292,11 @@
       "DateStatusBadge": 0,
       "ModifyBadge": 0,
       "TaskItemView": 0,
-      "DateView": 5
+      "DateView": 3
     },
     "providers": {
       "QuickEntryHandlerContext": "new",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -320,7 +310,7 @@
       "DateHeader": 19,
       "NormalDateContent": 19,
       "QuickEntry": 1,
-      "MultiSelect": 0,
+      "QuickFilters": 2,
       "TodayFocus": 1,
       "Counters": 1,
       "CounterItem": 3,
@@ -336,8 +326,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -351,7 +340,7 @@
       "DateHeader": 19,
       "NormalDateContent": 19,
       "QuickEntry": 1,
-      "MultiSelect": 0,
+      "QuickFilters": 2,
       "TodayFocus": 1,
       "Counters": 1,
       "CounterItem": 3,
@@ -367,8 +356,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -382,7 +370,7 @@
       "DateHeader": 19,
       "NormalDateContent": 19,
       "QuickEntry": 1,
-      "MultiSelect": 0,
+      "QuickFilters": 2,
       "TodayFocus": 1,
       "Counters": 1,
       "CounterItem": 3,
@@ -398,8 +386,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   },
   {
@@ -413,7 +400,7 @@
       "DateHeader": 19,
       "NormalDateContent": 19,
       "QuickEntry": 1,
-      "MultiSelect": 0,
+      "QuickFilters": 2,
       "TodayFocus": 1,
       "Counters": 1,
       "CounterItem": 3,
@@ -429,8 +416,7 @@
     },
     "providers": {
       "QuickEntryHandlerContext": "same",
-      "TodayFocusEventHandlersContext": "same",
-      "UserOptionContext": "same"
+      "ViewActions": "same"
     }
   }
 ]

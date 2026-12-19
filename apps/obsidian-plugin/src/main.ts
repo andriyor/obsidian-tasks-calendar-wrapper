@@ -1,4 +1,4 @@
-import { Notice, Plugin, requireApiVersion } from "obsidian";
+import { Plugin, requireApiVersion } from "obsidian";
 
 import {
 	CALENDAR_VIEW,
@@ -9,8 +9,9 @@ import {
 	timelineTaskIndex,
 } from "./views";
 
-import { dayKey, notesSince, shouldShowWhatsNew } from "@tasks-calendar-wrapper/core";
-import { createNoticePresenter } from "../timeline/src/notices";
+import { copy, dayKey, notesSince, shouldShowWhatsNew } from "@tasks-calendar-wrapper/core";
+import { createNoticePresenter, reportNotice } from "../timeline/src/notices";
+import { ERROR_NOTICE_MS, SETTINGS_UNREADABLE_NOTICE_MS } from "../timeline/src/writerconstants";
 import { getTasksDialog, getTasksToggle } from "../timeline/src/tasksplugin";
 import { createTaskWriter } from "../timeline/src/taskwriter";
 import { moment } from "../utils/moment";
@@ -26,12 +27,18 @@ import {
 	type Settings,
 	settingWarnings,
 } from "./state/settings";
+import { createViewSession } from "./state/viewstate";
 import { debounceOptionUpdates } from "../utils/refresh";
 
 export default class TasksCalendarWrapper extends Plugin {
+	/** Fixture controls, never part of the options saved to data.json. */
+	readonly debug: { windowMinRows?: number; skipOpenReread?: boolean } = {};
 	private readonly settingsStore = createSettingsStore();
+	private readonly viewSession = createViewSession();
 	/** The notes the views read, shared, see SharedTaskIndex: made with the first view, gone after the last. */
 	private readonly taskIndex = timelineTaskIndex(this.app);
+	/** A view constructed before unload can open later, when its detached reader must still ask for full reads. */
+	private indexDisposed = false;
 	private readonly writerNotices = createNoticePresenter(this.app);
 	/** Every timeline hands its writes to this queue; its holds and timers belong to the plugin. */
 	private readonly writer = createTaskWriter({
@@ -68,19 +75,38 @@ export default class TasksCalendarWrapper extends Plugin {
 	async onload() {
 		this.register(() => this.pushOptionsToViews.cancel());
 		// Registered before the view type, so it runs after the timelines closed: whatever is left, nothing is watched.
-		this.register(() => this.taskIndex.dispose());
+		this.register(() => {
+			this.indexDisposed = true;
+			this.taskIndex.dispose();
+		});
 		this.register(() => {
 			this.writer.dispose();
 			this.writerNotices.dispose();
 		});
 		await this.loadOptions();
 		this.registerView(TIMELINE_VIEW, (leaf) => {
-			const view = new TasksTimelineView(leaf, this.taskIndex, this.writer, this.writerNotices);
+			const view = new TasksTimelineView(
+				leaf,
+				this.taskIndex,
+				this.writer,
+				this.writerNotices,
+				this.viewSession,
+				() => this.debug.windowMinRows,
+				() => !this.indexDisposed && this.debug.skipOpenReread !== false,
+			);
 			view.onUpdateOptions(this.userOptions);
 			return view;
 		});
 		this.registerView(CALENDAR_VIEW, (leaf) => {
-			const view = new TasksCalendarView(leaf, this.taskIndex, this.writer, this.writerNotices);
+			const view = new TasksCalendarView(
+				leaf,
+				this.taskIndex,
+				this.writer,
+				this.writerNotices,
+				undefined,
+				undefined,
+				() => !this.indexDisposed && this.debug.skipOpenReread !== false,
+			);
 			view.onUpdateOptions(this.userOptions);
 			return view;
 		});
@@ -91,7 +117,7 @@ export default class TasksCalendarWrapper extends Plugin {
 
 		this.addCommand({
 			id: "open-tasks-timeline-view",
-			name: "Open Tasks Timeline View",
+			name: copy.commands.openTimeline,
 			callback: () => {
 				this.activateView(TIMELINE_VIEW).catch(reportError);
 			},
@@ -99,7 +125,7 @@ export default class TasksCalendarWrapper extends Plugin {
 
 		this.addCommand({
 			id: "open-tasks-calendar-view",
-			name: "Open Tasks Calendar View",
+			name: copy.commands.openCalendar,
 			callback: () => {
 				this.activateView(CALENDAR_VIEW).catch(reportError);
 			},
@@ -107,7 +133,7 @@ export default class TasksCalendarWrapper extends Plugin {
 
 		this.addCommand({
 			id: "show-whats-new",
-			name: "Show what's new",
+			name: copy.commands.showWhatsNew,
 			callback: () => {
 				new WhatsNewModal(this.app, notesSince(RELEASE_NOTES, "", this.manifest.version), SUPPORT_LINKS).open();
 			},
@@ -167,10 +193,7 @@ export default class TasksCalendarWrapper extends Plugin {
 			savedOptions = undefined;
 		}
 		if (savedOptions === undefined) {
-			new Notice(
-				"Tasks Calendar Wrapper: data.json changed outside Obsidian but could not be read, so the settings stay as they were; the next change of a setting saves them. See the developer console.",
-				10000,
-			);
+			reportNotice(copy.notices.settingsUnreadable, SETTINGS_UNREADABLE_NOTICE_MS);
 			return;
 		}
 		this.useSavedOptions(savedOptions);
@@ -208,5 +231,5 @@ export default class TasksCalendarWrapper extends Plugin {
 
 function reportError(error: unknown) {
 	console.error("Tasks Calendar Wrapper: failed to open the view", error);
-	new Notice("Failed to open the view. See the developer console for details.", 5000);
+	reportNotice(copy.notices.openViewFailure, ERROR_NOTICE_MS);
 }

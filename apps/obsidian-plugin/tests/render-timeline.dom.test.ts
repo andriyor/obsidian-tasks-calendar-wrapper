@@ -7,8 +7,13 @@ import assert from "node:assert/strict";
 import { act, type ContextType } from "react";
 import { createRoot } from "react-dom/client";
 import { defaultUserOptions, type UserOption } from "../src/useroptions";
-import { providerValues, renderedDays, rendersOf, resetRenderCounts } from "../timeline/src/components/renderprobe";
-import { QuickEntryHandlerContext } from "../timeline/src/components/context";
+import {
+	providerValues,
+	renderedDays,
+	rendersOf,
+	resetRenderCounts,
+	QuickEntryHandlerContext,
+} from "@tasks-calendar-wrapper/ui";
 import { mountBridge } from "./component-harness";
 import { moment } from "../utils/moment";
 import { notesApp, openView } from "./view-harness";
@@ -51,7 +56,7 @@ async function select(container: HTMLElement, selector: string, value: string) {
 }
 
 /** Use the native setter so React observes the input event as a user edit. */
-function setDate(input: HTMLInputElement, value: string) {
+function setInput(input: HTMLInputElement, value: string) {
 	const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
 	setter.call(input, value);
 	input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -63,40 +68,34 @@ test("inputs show the applied filter after a reload", async (t) => {
 	const texts = () => [...container.querySelectorAll(".task .content")].map((row) => row.textContent);
 	assert.deepEqual(texts(), ["beta", "alpha"]);
 
-	await select(container, "select.actionName", "filter");
-	await select(container, "select.filterSelector", "date");
-	await select(container, "select.filterSelector", "priority");
-	const dates = container.querySelectorAll<HTMLInputElement>('input[type="date"]');
+	await select(container, "select.dateScope", "custom");
+	const dates = container.querySelectorAll<HTMLInputElement>('.dateRange input[type="date"]');
 	assert.equal(dates.length, 2);
 	await act(() => {
-		setDate(dates[0], "2026-01-19");
-		setDate(dates[1], "2026-01-21");
+		setInput(dates[0], "2026-01-19");
+		setInput(dates[1], "2026-01-21");
 	});
-	await select(container, 'select[name="priorityFilter"]', "1");
-	const apply = container.querySelector<HTMLButtonElement>(".quickEntryPanel button.ok");
+	const apply = container.querySelector<HTMLButtonElement>(".applyDateRange");
 	assert.ok(apply);
 	await act(() => apply.click());
+	const high = container.querySelector<HTMLInputElement>('.priorityOptions input[value="High"]');
+	assert.ok(high);
+	await act(() => high.click());
 
 	await act(async () => {
 		notes["Inbox.md"] = "- [ ] beta, renamed ⏫ 📅 2026-01-20";
 		opened.edited("Inbox.md");
 		await opened.view.onReloadTasks();
 	});
-	assert.equal(container.querySelector<HTMLSelectElement>("select.actionName")?.value, "filter");
+	assert.equal(container.querySelector<HTMLSelectElement>("select.dateScope")?.value, "custom");
 	assert.deepEqual(
-		[...container.querySelectorAll<HTMLInputElement>('input[type="date"]')].map((input) => input.value),
+		[...container.querySelectorAll<HTMLInputElement>('.dateRange input[type="date"]')].map((input) => input.value),
 		["2026-01-19", "2026-01-21"],
 	);
-	const priority = container.querySelector('select[name="priorityFilter"]')?.parentElement;
-	assert.ok(priority);
-	assert.deepEqual(
-		[...priority.querySelectorAll("a")].map((selected) => selected.textContent),
-		["High🎯"],
-	);
-	// The reload changed the list the bridge shows. The priority selector passes its option value, as before, which
-	// no task's priority is written as, so the filter lists no task.
+	assert.equal(container.querySelector<HTMLInputElement>('.priorityOptions input[value="High"]')?.checked, true);
+	// The reload changes the task shown while keeping the working priority filter and its controls.
 	assert.ok(bridge.current?.state.tasks.some((task) => task.text.includes("beta, renamed")));
-	assert.deepEqual(texts(), []);
+	assert.deepEqual(texts(), ["beta, renamed"]);
 });
 
 test("render counters count TaskItemView and DateView renders", async (t) => {
@@ -143,8 +142,7 @@ test("unchanged options keep provider values", async (t) => {
 		"C.md": "- [ ] gamma 📅 2026-01-27",
 	});
 	const before = providerValues();
-	for (const name of ["QuickEntryHandlerContext", "TodayFocusEventHandlersContext", "UserOptionContext"] as const)
-		assert.ok(before[name], name);
+	for (const name of ["QuickEntryHandlerContext", "ViewActions"] as const) assert.ok(before[name], name);
 	resetRenderCounts();
 	await act(async () => {
 		await opened.view.onUpdateOptions(structuredClone(opened.store.getSnapshot().options));
@@ -152,26 +150,25 @@ test("unchanged options keep provider values", async (t) => {
 	const after = providerValues();
 	assert.equal(rendersOf("TaskItemView"), 0);
 	assert.equal(rendersOf("DateView"), 0);
-	for (const name of ["QuickEntryHandlerContext", "TodayFocusEventHandlersContext", "UserOptionContext"] as const)
+	for (const name of ["QuickEntryHandlerContext", "ViewActions"] as const)
 		assert.strictEqual(after[name], before[name], name);
 });
 
 test("an equal quick filter keeps its provider and the unsubmitted draft", async (t) => {
 	const { container, bridge } = await mountTimeline(t, { "A.md": "- [ ] alpha 📅 2026-01-20" });
-	await select(container, "select.actionName", "filter");
-	await select(container, "select.filterSelector", "date");
-	const dates = container.querySelectorAll<HTMLInputElement>('input[type="date"]');
+	await select(container, "select.dateScope", "custom");
+	const dates = container.querySelectorAll<HTMLInputElement>('.dateRange input[type="date"]');
 	await act(() => {
-		setDate(dates[0], "2026-01-19");
-		setDate(dates[1], "2026-01-21");
+		setInput(dates[0], "2026-01-19");
+		setInput(dates[1], "2026-01-21");
 	});
-	const apply = container.querySelector<HTMLButtonElement>(".quickEntryPanel button.ok");
+	const apply = container.querySelector<HTMLButtonElement>(".applyDateRange");
 	assert.ok(apply && bridge.current);
 	await act(() => apply.click());
 	const before = providerValues().QuickEntryHandlerContext;
 	const filter = bridge.current.state.quickFilter;
 	assert.ok(filter);
-	await act(() => setDate(dates[0], "2026-01-18"));
+	await act(() => setInput(dates[0], "2026-01-18"));
 	resetRenderCounts();
 	await act(() => bridge.current!.handleFilterEnable(filter.from, filter.to, [...filter.priorities]));
 	assert.strictEqual(bridge.current.state.quickFilter, filter);
@@ -203,12 +200,12 @@ test("changed counts update the entry while its counter and focus handlers still
 	const unplanned = container.querySelector<HTMLElement>("#unplanned");
 	const todo = container.querySelector<HTMLElement>("#todo");
 	assert.ok(timeline && focus && unplanned && todo);
-	const before = providerValues().TodayFocusEventHandlersContext;
+	const before = providerValues().ViewActions;
 	await act(() => focus.click());
 	assert.ok(timeline.classList.contains("todayFocus"));
 	await act(() => focus.click());
 	assert.ok(!timeline.classList.contains("todayFocus"));
-	assert.strictEqual(providerValues().TodayFocusEventHandlersContext, before);
+	assert.strictEqual(providerValues().ViewActions, before);
 	await act(() => unplanned.click());
 	assert.ok(timeline.classList.contains("unplannedFilter"));
 	assert.equal(container.querySelectorAll(".task").length, 0);
@@ -245,8 +242,8 @@ test("each row option refreshes the cached model and its visible fields", async 
 			options: { dateFormat: "YYYY/MM/DD" },
 			check: () =>
 				assert.equal(
-					container.querySelector('.task [aria-label^="due at "]')?.getAttribute("aria-label"),
-					"due at 2026/01/16",
+					container.querySelector('.task [aria-label^="Due: "]')?.getAttribute("aria-label"),
+					"Due: 2026/01/16",
 				),
 		},
 		{
@@ -293,13 +290,14 @@ test("row models last within a day and refresh with the locale and next day", as
 	});
 	const focus = container.querySelector<HTMLElement>(".todayHeader");
 	assert.ok(focus);
-	const label = () => container.querySelector('.task [aria-label^="due at "] .label')?.textContent;
+	const label = () => container.querySelector('.task [aria-label^="Due: "] .label')?.textContent;
 	assert.equal(label(), "Tomorrow");
 	moment.now = () => GOLDEN_NOW + 60 * 60 * 1000;
 	resetRenderCounts();
 	await act(() => focus.click());
 	assert.equal(rendersOf("TaskItemView"), 0);
-	assert.equal(rendersOf("DateView"), 0);
+	assert.equal(rendersOf("DateView"), 1, "the entry day updates its Focus on today heading");
+	assert.deepEqual(renderedDays(), ["2026-01-15"]);
 	moment.locale("zh-cn");
 	resetRenderCounts();
 	await act(() => focus.click());
@@ -341,7 +339,7 @@ for (const outcome of ["refused", "failed"] as const) {
 		const input = container.querySelector<HTMLInputElement>('.quickEntryPanel input[type="text"]');
 		const submit = container.querySelector<HTMLButtonElement>(".quickEntryPanel button.ok");
 		assert.ok(input && submit);
-		input.value = "keep this draft";
+		await act(() => setInput(input, "keep this draft"));
 		await act(() => submit.click());
 		assert.equal(input.value, "keep this draft", "while the writer is still running");
 		await act(async () => {
@@ -360,12 +358,6 @@ test("quick entry ignores a second submit while the first is pending", async (t)
 	const first = deferred<boolean>();
 	const second = deferred<boolean>();
 	const error = new Error("adding a task failed");
-	let rejection: Promise<void> | undefined;
-	t.mock.method(second.promise, "then", (...callbacks: Parameters<Promise<boolean>["then"]>) => {
-		const chained = Promise.prototype.then.call(second.promise, ...callbacks);
-		rejection = assert.rejects(chained, error);
-		return chained;
-	});
 	const { opened, container } = await mountTimeline(t, { "Inbox.md": "- [ ] older" });
 	await act(() => opened.view.onUpdateOptions({ ...defaultUserOptions, taskFiles: ["Inbox.md"] }));
 	const handlers = providerValues().QuickEntryHandlerContext as ContextType<typeof QuickEntryHandlerContext>;
@@ -379,12 +371,12 @@ test("quick entry ignores a second submit while the first is pending", async (t)
 	const input = container.querySelector<HTMLInputElement>('.quickEntryPanel input[type="text"]');
 	const submit = container.querySelector<HTMLButtonElement>(".quickEntryPanel button.ok");
 	assert.ok(input && submit);
-	input.value = "add once";
+	await act(() => setInput(input, "add once"));
 	resetRenderCounts();
 	await act(() => {
 		submit.click();
 		submit.click();
-		input.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
+		input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 	});
 	assert.equal(create.mock.callCount(), 1);
 	assert.deepEqual(create.mock.calls[0].arguments, ["Inbox.md", "add once"]);
@@ -393,16 +385,68 @@ test("quick entry ignores a second submit while the first is pending", async (t)
 	assert.equal(input.value, "");
 	assert.equal(rendersOf("TaskItemView"), 0);
 	assert.equal(rendersOf("DateView"), 0);
-	input.value = "retry this";
+	await act(() => setInput(input, "retry this"));
 	await act(() => submit.click());
 	assert.equal(create.mock.callCount(), 2);
 	await act(async () => {
 		second.reject(error);
-		assert.ok(rejection, "the handler keeps rejection observable");
-		await rejection;
 	});
 	assert.equal(input.value, "retry this");
+	assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /draft was kept/);
 	await act(() => submit.click());
 	assert.equal(create.mock.callCount(), 3);
 	assert.equal(input.value, "");
+});
+
+test("a row click right after a Focus toggle is not guarded", async (t) => {
+	const { onTimelineRender } = await import("./component-harness");
+	t.mock.method(performance, "now", () => 1000);
+	t.mock.method(window.performance, "now", () => 1000);
+	const observed = onTimelineRender(t, (_props, rendered) => rendered);
+	const toggles: { path: string; line: number; sourceLine: string; kind: string }[] = [];
+	const writer: Pick<TaskWriter, "insert" | "write"> = {
+		async insert() {
+			throw new Error("This test only toggles existing tasks.");
+		},
+		async write(target, edit) {
+			toggles.push({ ...target(), kind: edit.kind });
+			return { kind: "unchanged" };
+		},
+	};
+	const notes = { "Today.md": "- [ ] today 📅 2026-01-15", "Later.md": "- [ ] later 📅 2026-01-16" };
+	const { opened, container } = await mountTimeline(t, notes, writer);
+	const openedNotes: { path: string; line: number }[] = [];
+	Object.assign(opened.view.app, {
+		workspace: {
+			getLeaf: () => ({
+				async openFile(file: { path: string }, state: { eState: { line: number } }) {
+					openedNotes.push({ path: file.path, line: state.eState.line });
+				},
+				view: {},
+			}),
+		},
+	});
+	const click = async (selector: string) => {
+		const element = container.querySelector<HTMLElement>(selector);
+		assert.ok(element, selector);
+		const event = new MouseEvent("click", { bubbles: true, cancelable: true, view: window });
+		Object.defineProperty(event, "timeStamp", { value: 1001 });
+		await act(() => element.dispatchEvent(event));
+	};
+	const before = observed.clock().lastListChangeAt;
+	assert.equal(before, -Infinity);
+	for (const [focused, path] of [
+		[true, "Today.md"],
+		[false, "Later.md"],
+	] as const) {
+		await click(".todayHeader");
+		assert.equal(container.querySelector(".taskido")?.classList.contains("todayFocus"), focused);
+		assert.equal(observed.clock().lastListChangeAt, before, `focus ${focused}`);
+		const row = `.task:has(a.file[aria-label="${path}"])`;
+		await click(`${row} label.icon`);
+		assert.deepEqual(toggles.splice(0), [{ path, line: 0, sourceLine: notes[path], kind: "toggle" }]);
+		assert.deepEqual(openedNotes, []);
+		await click(`${row} .lines`);
+		assert.deepEqual(openedNotes.splice(0), [{ path, line: 0 }]);
+	}
 });

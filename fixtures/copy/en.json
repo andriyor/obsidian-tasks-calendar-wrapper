@@ -1,0 +1,472 @@
+{
+	"counters": {
+		"todo": "To-do",
+		"todoAria": "Toggle to-do counter",
+		"overdue": "Overdue",
+		"overdueAria": "Toggle overdue counter",
+		"unplanned": "Unplanned",
+		"unplannedAria": "Toggle unplanned counter"
+	},
+	"quickEntry": {
+		"add": "Add",
+		"addGlyph": "+",
+		"saveTo": "Save to",
+		"due": "Due",
+		"dueAria": "Due date for the new task",
+		"dueChoiceAria": "Choose a due date",
+		"noDate": "No date",
+		"today": "Today",
+		"tomorrow": "Tomorrow",
+		"chooseDate": "Choose date…",
+		"priority": "Priority",
+		"selectedPriorities": "Priority ({count})",
+		"taskPriorityAria": "Priority for the new task",
+		"none": "None",
+		"dateScopeAria": "Filter by date",
+		"allDates": "All dates",
+		"nextWeek": "Next 7 days",
+		"customRange": "Custom range",
+		"applyDates": "Apply dates",
+		"clearFilters": "Clear",
+		"clearFiltersAria": "Clear all filters",
+		"rangeIncomplete": "Choose both a start and an end date.",
+		"rangeReversed": "End date must be on or after start date.",
+		"metadataConflict": "The task's date or priority cannot be changed safely. Edit its fields in the task text.",
+		"createFailed": "Could not add the task. Your draft was kept.",
+		"addedTo": "Added to {note}.",
+		"newTask": "New task",
+		"selectNoteAria": "Select a note for the new task",
+		"priorityAria": "Filter by priority",
+		"fromAria": "Show tasks on or after this date",
+		"toAria": "Show tasks on or before this date",
+		"placeholder": "Enter a task",
+		"from": "From:",
+		"to": "To:",
+		"appendTaskAria": "Add task to selected note",
+		"tagPlaceholder": "Tags: #work #home",
+		"tagAria": "Filter by tags"
+	},
+	"row": {
+		"checkboxAria": "Complete task",
+		"statusAria": {
+			"due": "Due",
+			"scheduled": "Scheduled",
+			"start": "Started",
+			"done": "Done",
+			"unplanned": "Unplanned",
+			"overdue": "Overdue",
+			"process": "In progress",
+			"cancelled": "Cancelled"
+		},
+		"summary": "{status}, {dates}, {note}",
+		"menuAria": "Open task menu",
+		"menuGlyph": "⋯",
+		"modifyAria": "Edit task",
+		"modifyGlyph": "✏️",
+		"createdPrefix": "Created: ",
+		"startPrefix": "Start: ",
+		"scheduledPrefix": "Scheduled: ",
+		"duePrefix": "Due: ",
+		"donePrefix": "Completed: ",
+		"recurrencePrefix": "Repeats: ",
+		"priorityPrefix": "Priority: ",
+		"prioritySuffix": " priority"
+	},
+	"timeline": {
+		"displayText": "Tasks Timeline",
+		"focusOnToday": "Focus on today",
+		"focusOnTodayAria": "Focus on today"
+	},
+	"notices": {
+		"impossibleDate": "“{text}” has a {field} date that does not exist ({value}). Nothing was written.",
+		"changeDateWithMenu": " Use {gesture} and choose “Pick {field} date…”.",
+		"touchMenu": "the task menu (⋯)",
+		"rightClick": "the right-click menu",
+		"fixInNote": " Fix it in the note.",
+		"unreadableReturnedDate": "Tasks returned a date the timeline cannot read back (“{token}”) for “{text}”. Nothing was written.",
+		"unreadableChangedDate": "“{text}” would get a date the timeline cannot read back (“{token}”). Nothing was written.",
+		"localDigits": " Tasks used the numeral system for Obsidian's language ({locale}).",
+		"recurrenceLost": "Tasks could not read the recurrence rule in “{text}” and would drop it. Nothing was written. Fix the rule in the note, then try again.",
+		"recurringNeedsTasks": "Recurring tasks need the Tasks plugin. Nothing was written.",
+		"notTaskLine": "The timeline can't change “{text}” safely because it isn't a plain task line. Open the note to change it.",
+		"ambiguous": "“{text}” appears more than once near here in {note}, and the timeline can't tell which one you clicked. Nothing was written.",
+		"couldNotUndo": "Could not undo: ",
+		"movedOrDeleted": "{prefix}{note} was moved or deleted. Nothing was written.",
+		"notUtf8": "{note} is not saved as UTF-8. Nothing was written: writing would replace its unreadable characters (shown as �) for good. Convert the note to UTF-8 to edit its tasks from the timeline.",
+		"queueBlocked": "{note} may not have been saved yet. The timeline won't change it until the note changes or two minutes pass.",
+		"dateAmbiguous": "“{text}” has more than one {field} date ({a} and {b}). Nothing was changed. Keep one of them in the note, then try again.",
+		"dateUnreadable": "“{text}” has its {field} date written as {found}, which the timeline cannot change. Nothing was changed. Edit it in the note.",
+		"dateStyleMixed": "“{text}” uses both emoji dates and [key:: value] fields, so the timeline cannot tell which style to add. Nothing was changed. Add the {field} date in the note.",
+		"lineChanged": "“{text}” changed in {note} since the timeline read it. Nothing was written. The timeline updates once Obsidian has re-read the note; then try again.",
+		"notReread": "Obsidian hasn't re-read {note} yet, so the timeline can't change “{text}” again. Try again in a moment.",
+		"tasksTooOld": "Completing tasks from the timeline requires Tasks 7.2.0 or later. The note was opened at the task.",
+		"tasksError": "Tasks could not change “{text}”: {message}. Nothing was written.",
+		"badOutput": "Tasks returned something the timeline cannot write safely for “{text}”. Nothing was written.",
+		"undoChanged": "Could not undo: “{text}” in {note} changed or moved after the timeline wrote it. Nothing was written.",
+		"writeFailure": "Could not write to {note}: {reason}",
+		"mayNotSavedTimeout": "{note} may not have been saved: the file system did not respond within 60 seconds. Check the note before trying again.",
+		"mayNotSavedEditor": "{note} may not have been saved: Obsidian could not save it, and the line changed in its editor afterwards. The change is still in the open note and is saved with it. Check the note before trying again.",
+		"slow": "Saved in {note}. The timeline will show the change once Obsidian has re-read the note.",
+		"tasksDialogTooOld": "Editing tasks here requires Tasks 7.21 or later. The note was opened at the task.",
+		"tasksDialogError": "Could not reach the Tasks plugin: {reason}",
+		"tasksDialogFailure": "The Tasks edit dialog failed: {reason}",
+		"tasksDialogDelete": "Nothing was written. Tasks returns no result when completing a task that deletes itself. Use the checkbox to complete the task.",
+		"completed": "Completed “{task}” in {note}.",
+		"recurringReplaced": "Completed “{task}” in {note}; it was replaced by the next occurrence.",
+		"recurringAdded": "Completed “{task}” in {note}; the next occurrence was added.",
+		"deleted": "Completed “{task}” and removed it from {note}.",
+		"uncompleted": "Marked “{task}” not done in {note}.",
+		"dateRemoved": "Removed the {field} date from “{task}”.",
+		"dateSet": "Set the {field} date of “{task}” to {day}.",
+		"cancelled": "Cancelled “{task}” in {note}.",
+		"replaced": "Saved your edit to “{task}” in {note}.",
+		"undoDone": "Undid the change to “{task}”.",
+		"undoAlready": "“{task}” in {note} is already back to how it was.",
+		"undoExpired": "Could not undo: the change to “{task}” was too long ago. Nothing was written.",
+		"overwritten": "“{task}” in {note} is back to how it was before the timeline changed it (another save, a sync, or a change made in the note). Redo?",
+		"overwrittenMany": "{count} timeline changes in {note} are back to how they were before (another save, a sync, or a change made in the note). Redo?",
+		"dialogChangesNotUndone": " Changes the Tasks dialog made to other tasks are not undone.",
+		"copyFailure": "Couldn't copy. Select the text and copy it yourself.",
+		"editNotSaved": "Edit not saved",
+		"editChangedBack": "Edit changed back",
+		"copy": "Copy",
+		"openNote": "Open note",
+		"redo": "Redo",
+		"undo": "Undo",
+		"openFailure": "Could not open {path}: {reason}",
+		"fileMissing": "Note not found: {path}",
+		"reloadFailure": "Could not reload tasks from notes: {reason}",
+		"readFailures": "Tasks Calendar Wrapper: {count} notes could not be read. Their tasks are missing from the timeline. See the developer console.",
+		"settingsUnreadable": "Tasks Calendar Wrapper: data.json changed outside Obsidian but could not be read, so the settings stay as they were; the next change of a setting saves them. See the developer console.",
+		"openViewFailure": "Could not open the timeline. See the developer console for details.",
+		"fileSystemTimeout": "File system operation timed out.",
+		"pluginUnloaded": "The plugin unloaded.",
+		"writeAbandoned": "The write was abandoned.",
+		"queuedTargetChanged": "A queued task target changed notes."
+	},
+	"commands": {
+		"openTimeline": "Open Tasks Timeline",
+		"showWhatsNew": "Show what's new"
+	},
+	"modals": {
+		"createNote": "Create note",
+		"createNoteMessage": "The note {path} does not exist. Create it?",
+		"create": "Create",
+		"removeRecurrence": "Remove recurrence?",
+		"removeRecurrenceMessage": "The edited task no longer repeats. If you removed the recurrence rule, save the task. Otherwise, Tasks could not read the rule in “{expected}” and dropped it.",
+		"saveWithoutRecurrence": "Save without recurrence",
+		"cancel": "Cancel",
+		"whatsNewTitle": "What's new in Tasks Calendar Wrapper",
+		"version": "Version {version}",
+		"support": "If this plugin is useful to you, star it on GitHub or support its development.",
+		"starOnGitHub": "Star on GitHub",
+		"thanks": "Close",
+		"pickDate": "Pick {field} date",
+		"clear": "Clear",
+		"save": "Save"
+	},
+	"menus": {
+		"dueToday": "Set due date to today",
+		"dueTomorrow": "Set due date to tomorrow",
+		"pickDate": "Pick {field} date…",
+		"removeDate": "Remove {field} date"
+	},
+	"settings": {
+		"groups": {
+			"sources": "Sources",
+			"display": "Display",
+			"newTasks": "New tasks",
+			"advanced": "Advanced"
+		},
+		"openViewOnStartup": {
+			"name": "Open view on startup",
+			"desc": "Open the view on startup or not."
+		},
+		"showWhatsNewOnUpdate": {
+			"name": "Show what's new after updates",
+			"desc": "Show the release notes once after the plugin is updated. They can always be opened with the \"Show what's new\" command."
+		},
+		"filterEmpty": {
+			"name": "Filter empty",
+			"desc": "Filter empty items out or not. If not, the raw text will be displayed."
+		},
+		"excludePaths": {
+			"name": "Exclude paths",
+			"desc": "Exclude tasks match specific paths (folders, files).",
+			"placeholder": "Search or enter a path…"
+		},
+		"includePaths": {
+			"name": "Include paths",
+			"desc": "Include tasks match specific paths (folders, files).",
+			"placeholder": "Search or enter a path…"
+		},
+		"useIncludeTags": {
+			"name": "Use include tags",
+			"desc": "Show only tasks or notes matching the tags you choose."
+		},
+		"taskIncludeTags": {
+			"name": "Task include filters",
+			"desc": "Filter tasks with specific tags, only tasks with one or more of these tags are displayed."
+		},
+		"fileIncludeTags": {
+			"name": "File include tags",
+			"desc": "Filter tasks in specific files which contains one or more of these tags to be displayed."
+		},
+		"useExcludeTags": {
+			"name": "Use exclude tags",
+			"desc": "Hide tasks or notes matching the tags you choose."
+		},
+		"taskExcludeTags": {
+			"name": "Task exclude filters",
+			"desc": "Filter tasks without specific tags, only tasks **without any** if these tags are displayed."
+		},
+		"fileExcludeTags": {
+			"name": "File exclude tags",
+			"desc": "Filter tasks in specific files which **does not** contains any of these tags to be displayed."
+		},
+		"excludeProperties": {
+			"name": "Exclude properties",
+			"desc": "Exclude tasks of files whose frontmatter property has one of these values. One property per line, values separated by commas.",
+			"placeholder": "status: archived, done"
+		},
+		"dailyNoteFolder": {
+			"name": "Daily note folder",
+			"desc": "Specify the folder where the daily notes are saved."
+		},
+		"dailyNoteFormat": {
+			"name": "Daily note format",
+			"desc": "Daily note names use this Moment format. See ",
+			"descAfterLink": " for more details."
+		},
+		"sectionForNewTasks": {
+			"name": "Section for new tasks",
+			"desc": "Specify under which section the new task items should be appended."
+		},
+		"hideTags": {
+			"name": "Hide tags",
+			"desc": "Hide these tag badges on the timeline. The tags remain in your notes."
+		},
+		"forward": {
+			"name": "Forward tasks from past",
+			"desc": "Forward overdue tasks from the past and all unplanned tasks to display them on the today panel or not."
+		},
+		"forwardPastStartAndScheduled": {
+			"name": "Forward started and scheduled tasks",
+			"desc": "Also show tasks that have started or were scheduled before today on the today panel. They are shown there instead of on their own date."
+		},
+		"forwardUndatedDone": {
+			"name": "Forward undated done tasks",
+			"desc": "Show done tasks that have no date at all on the today panel. Turn it off to keep them out of the timeline."
+		},
+		"sort": {
+			"name": "Sort by",
+			"desc": "Choose the order of tasks within each date.",
+			"options": {
+				"statusAsc": "status (ascending)",
+				"statusDesc": "status (descending)",
+				"textAsc": "text (ascending)",
+				"textDesc": "text (descending)",
+				"startAsc": "start time (ascending)",
+				"startDesc": "start time (descending)",
+				"dueAsc": "due time (ascending)",
+				"dueDesc": "due time (descending)",
+				"priorityDesc": "priority (highest first)",
+				"priorityAsc": "priority (lowest first)",
+				"tagsAsc": "tags (ascending)",
+				"tagsDesc": "tags (descending)"
+			}
+		},
+		"dateFormat": {
+			"name": "Date format",
+			"desc": "Date headings use this Moment format. See ",
+			"descAfterLink": " for more details.",
+			"placeholder": "e.g.: YYYY-MM-DD"
+		},
+		"inbox": {
+			"name": "Inbox",
+			"desc": "Set a file as an 'Inbox' for task items from the quick entry panel. This file will be displayed on top of the file list."
+		},
+		"taskFiles": {
+			"name": "Tasks files",
+			"desc": "Choose the notes available as destinations in quick entry.",
+			"placeholder": "Search or enter a note path…"
+		},
+		"tagColorPalette": {
+			"addTooltip": "Add a palette",
+			"name": "Tag and color",
+			"desc": "Enter one tag, including #, and choose its color."
+		},
+		"useCounters": {
+			"name": "Enable counters and filters panel",
+			"desc": "Show the status cards and filter controls above quick entry."
+		},
+		"counterBehavior": {
+			"name": "Behavior of counters and filters panel",
+			"desc": "Filter shows matching tasks only. Focus keeps all tasks and highlights matches.",
+			"options": {
+				"filter": "Filter",
+				"focus": "Focus"
+			}
+		},
+		"useQuickEntry": {
+			"name": "Enable quick entry panel",
+			"desc": "Show the input for adding tasks from the timeline."
+		},
+		"entryPosition": {
+			"name": "Quick entry panel position",
+			"desc": "Place quick entry at the top, at the bottom, or alongside today.",
+			"options": {
+				"today": "today",
+				"top": "top",
+				"bottom": "bottom"
+			}
+		},
+		"useYearHeader": {
+			"name": "Enable year header",
+			"desc": "Display the year on top of tasks of that year or not."
+		},
+		"newestFirst": {
+			"name": "Newest first",
+			"desc": "Show the latest dates on top instead of the earliest."
+		},
+		"useRelative": {
+			"name": "Use relative date",
+			"desc": "Use relative date to describe the task dates or not."
+		},
+		"useRecurrence": {
+			"name": "Use recurrence",
+			"desc": "Display the recurrence information of tasks or not."
+		},
+		"usePriority": {
+			"name": "Use priority",
+			"desc": "Display the priority information of tasks or not."
+		},
+		"useTags": {
+			"name": "Use tags",
+			"desc": "Display the tags of tasks or not. Color palette can be defined for tags!"
+		},
+		"useFileBadge": {
+			"name": "Use filename",
+			"desc": "Display which file the task is from or not."
+		},
+		"useSection": {
+			"name": "Use section",
+			"desc": "Display which section the task is from or not."
+		},
+		"useModifyBadge": {
+			"name": "Use modify badge",
+			"desc": "Display the badge that opens a task in the Tasks plugin dialog or not."
+		},
+		"openNoteInsteadOfInPlace": {
+			"name": "Open the note instead of changing tasks in place",
+			"desc": "The checkbox and ✏️ open the note at the task instead of changing it from the timeline. While this is on, ✏️ does not open Tasks' edit dialog. While it is off, the timeline tells you when another save changes its edit back within a few seconds, but it cannot notice every such change, for example a note replaced by an old synced copy."
+		},
+		"newDateStyle": {
+			"name": "Style for new dates",
+			"desc": "Used when the timeline adds a date to a task line that has no task fields yet (no dates, priority, recurrence or other Tasks fields). Lines that already use one style keep it. If the Tasks plugin is set to the Dataview format, choose Dataview fields.",
+			"options": {
+				"emoji": "Emoji (📅 2026-10-25)",
+				"dataview": "Dataview fields ([due:: 2026-10-25])"
+			}
+		},
+		"hideStatusTasks": {
+			"name": "Hide tasks of specific status",
+			"desc": "Hide tasks with these checkbox markers. Separate markers with commas; use [ ] for unfinished tasks.",
+			"placeholder": "Status markers split by comma. e.g.,: x, -."
+		},
+		"hideSubTasks": {
+			"name": "Hide subtasks",
+			"desc": "Hide task items that are nested under another list item."
+		},
+		"defaultTodayFocus": {
+			"name": "Today focus on load",
+			"desc": "Activate today focus on load or not."
+		},
+		"defaultFilters": {
+			"name": "Activate filter on load",
+			"desc": "Activate a filter or not.",
+			"options": {
+				"none": "No filters",
+				"todo": "todo",
+				"overdue": "overdue",
+				"unplanned": "unplanned"
+			}
+		},
+		"useBuiltinStyle": {
+			"name": "Use builtin style",
+			"desc": "Use builtin styles (the marker icons for task status) or not. If disabled, styles defined by the theme you are using will be used."
+		},
+		"convert24HourTimePrefix": {
+			"name": "Convert time prefix",
+			"desc": "Convert 24 hour time prefix to 12 hour time with am/pm. For example, 15:30 at the beginning of a task will become 3:30 pm. This is applied after sorting, enabling a chronological ordering."
+		},
+		"tab": {
+			"addTagTooltip": "Add a tag",
+			"addTagLabel": "Add tag",
+			"cancelLabel": "Cancel",
+			"saveLabel": "Save",
+			"tagPlaceholder": "#tag",
+			"removeTag": "Remove {tag}",
+			"editTagColor": "Edit color for {tag}",
+			"addPathLabel": "Add",
+			"rootFolder": "Vault root",
+			"removeGlyph": "×",
+			"pathPlaceholder": "Search or enter a path…",
+			"removePath": "Remove {path}",
+			"emptyPathLabel": "Empty path",
+			"pathInputHint": "Choose a path or type one. Press Enter to add; paste several paths separated by commas or new lines.",
+			"statusPresets": {
+				"todo": "To-do",
+				"done": "Done",
+				"cancelled": "Cancelled"
+			},
+			"navigationAria": "Settings sections",
+			"autosaveHint": "Changes are saved automatically.",
+			"saving": "Saving…",
+			"saved": "Saved",
+			"unsaved": "Could not save changes.",
+			"retry": "Retry",
+			"sections": {
+				"dates": "Sorting and dates",
+				"information": "Task information",
+				"filters": "Status and filters",
+				"today": "Tasks shown under today",
+				"quickEntry": "Quick entry",
+				"dailyNotes": "Daily notes"
+			},
+			"preview": "Preview display changes",
+			"previewHint": "Example only. Uses the same task appearance as the timeline.",
+			"previewReadOnly": "Read-only task preview",
+			"previewTask": "Plan the next step",
+			"previewNote": "Project notes",
+			"previewSection": "Next actions",
+			"previewTag": "#work",
+			"previewRecurrence": "Every week",
+			"resetToDefault": "Reset to default",
+			"wrongType": "Saved value is {actual}, expected {expected}. It is used as is.",
+			"expectedType": {
+				"boolean": "true or false",
+				"string": "text",
+				"stringList": "a list of texts",
+				"stringMap": "a map of texts",
+				"stringListMap": "a map of lists of texts"
+			},
+			"appliesWhen": {
+				"viewOpen": "Applies when a timeline opens.",
+				"pluginLoad": "Applies when Obsidian starts."
+			},
+			"momentPreview": "Today in this format: {sample}",
+			"propertyRuleSkipped": "Line {line} is skipped: it needs a property, a colon and a value.",
+			"pathFilterWarning": "Paths match part of a note path. Use vault-relative paths without a leading or trailing slash.",
+			"momentDocsLink": "docs of moment.js",
+			"saveFailed": "Failed to save the timeline settings. See the developer console for details.",
+			"saveTooltip": "Save",
+			"emptyColor": "The color seems to be empty, maybe you forget to click the color picker.",
+			"cancelTooltip": "Cancel",
+			"tagModalName": "Tag",
+			"tagModalDesc": "Enter one tag, including #. For example, #work or #work/project.",
+			"tagExists": "Tag {tag} already exists.",
+			"invalidTag": "{tag} seems not a valid tag."
+		}
+	}
+}

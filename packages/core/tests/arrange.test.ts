@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import moment from "moment";
 import "moment/locale/ar";
 
-import { arrange, createQuery, query, type ViewState } from "../src/arrange";
+import { arrange, createQuery, focusToday, query, type ViewState } from "../src/arrange";
 import { createDailyNoteDateCache } from "../src/dates";
 import { parseTaskLine } from "../src/parse";
 import { resolveTasks, type ResolveSettings } from "../src/resolve";
@@ -150,9 +150,9 @@ test("the entry day is a day of its year even without a task, and only it is mar
 	assert.equal(days[0].label, "2026-09-18");
 });
 
-// The quick filter (ObsidianBridge.handleFilterEnable): a date range, both ends left out, and priorities.
+// The quick filter (ObsidianBridge.handleFilterEnable): an inclusive date range and priorities.
 
-test("the quick filter's range leaves out both of its days", () => {
+test("both ends are included in the quick filter's range", () => {
 	const resolved = resolve([
 		"- [ ] on the first day 📅 2026-09-20",
 		"- [ ] inside 📅 2026-09-25",
@@ -166,11 +166,70 @@ test("the quick filter's range leaves out both of its days", () => {
 	);
 	assert.deepEqual(
 		result.tasks.map((r) => r.visual),
-		["inside"],
+		["on the first day", "inside", "on the last day"],
 	);
 	// The shown tasks are kept as they were; counts, years and days use the filtered ones.
 	assert.equal(result.shown.length, 4);
-	assert.equal(result.counts.todo, 1);
+	assert.equal(result.counts.todo, 3);
+});
+
+test("a range from D to D includes D", () => {
+	const resolved = resolve([
+		"- [ ] before 📅 2026-09-19",
+		"- [ ] on D 📅 2026-09-20",
+		"- [ ] after 📅 2026-09-21",
+		"- [ ] unplanned",
+	]);
+	const result = arrange(
+		resolved,
+		view({ quickFilter: { from: "2026-09-20", to: "2026-09-20", priorities: [] } }),
+		env,
+	);
+	assert.deepEqual(
+		result.tasks.map((r) => r.visual),
+		["on D"],
+	);
+});
+
+test("a range from D to the next day includes both days", () => {
+	const resolved = resolve([
+		"- [ ] before 📅 2026-09-19",
+		"- [ ] first 📅 2026-09-20",
+		"- [ ] next 📅 2026-09-21",
+		"- [ ] after 📅 2026-09-22",
+	]);
+	const result = arrange(
+		resolved,
+		view({ quickFilter: { from: "2026-09-20", to: "2026-09-21", priorities: [] } }),
+		env,
+	);
+	assert.deepEqual(
+		result.tasks.map((r) => r.visual),
+		["first", "next"],
+	);
+});
+
+test("a range keeps a task when any of its dates is on an included day, once", () => {
+	const resolved = resolve(
+		[
+			"- [ ] due on first 🛫 2026-09-01 📅 2026-09-20",
+			"- [ ] scheduled on last ⏳ 2026-09-30 📅 2026-10-01",
+			"- [x] completed on last 📅 2026-10-01 ✅ 2026-09-30",
+			"- [ ] extra date [unplanned:: 2026-09-20]",
+			"- [ ] two boundaries ⏳ 2026-09-20 📅 2026-09-30",
+			"- [ ] spans range 🛫 2026-09-01 📅 2026-10-01",
+		],
+		{ forward: false },
+	);
+	const result = arrange(
+		resolved,
+		view({ quickFilter: { from: "2026-09-20", to: "2026-09-30", priorities: [] } }, { forward: false }),
+		env,
+	);
+	assert.deepEqual(
+		result.tasks.map((r) => r.visual),
+		["due on first", "scheduled on last", "completed on last", "extra date", "two boundaries"],
+	);
 });
 
 test("the quick filter counts a forwarded task as being on today", () => {
@@ -184,6 +243,28 @@ test("the quick filter counts a forwarded task as being on today", () => {
 		result.tasks.map((r) => r.visual),
 		["unplanned", "late"],
 	);
+});
+
+test("a today-only range includes undated tasks only when forwarded", () => {
+	const lines = ["- [ ] unplanned", "- [ ] late 📅 2026-09-01"];
+	const quickFilter = { from: "2026-09-18", to: "2026-09-18", priorities: [] };
+	for (const forward of [true, false]) {
+		const result = arrange(resolve(lines, { forward }), view({ quickFilter }, { forward }), env);
+		assert.deepEqual(
+			result.tasks.map((r) => r.visual),
+			forward ? ["unplanned", "late"] : [],
+		);
+	}
+});
+
+test("a range with its days reversed still matches no task", () => {
+	const resolved = resolve(["- [ ] first 📅 2026-09-20", "- [ ] inside 📅 2026-09-25", "- [ ] last 📅 2026-09-30"]);
+	const result = arrange(
+		resolved,
+		view({ quickFilter: { from: "2026-09-30", to: "2026-09-20", priorities: [] } }),
+		env,
+	);
+	assert.deepEqual(result.tasks, []);
 });
 
 test("the quick filter's range needs both of its days", () => {
@@ -246,14 +327,53 @@ test("the quick filter's tags keep a task with any of them, ignoring case", () =
 	assert.equal(tasksWith([]).length, 4);
 });
 
-test("the quick filter's priorities are compared as written, so the numbered ones match nothing, as before", () => {
-	const resolved = resolve(["- [ ] high ⏫", "- [ ] none"]);
+test("priority High matches ⏫ tasks", () => {
+	const resolved = resolve([
+		"- [ ] high ⏫",
+		"- [ ] dataview high [priority:: high]",
+		"- [ ] medium 🔼",
+		"- [ ] none",
+	]);
 	const tasksWith = (priorities: string[]) =>
 		arrange(resolved, view({ quickFilter: { priorities } }), env).tasks.map((r) => r.visual);
-	assert.deepEqual(tasksWith(["High"]), ["high"]);
-	// A known quirk, kept until it is fixed on purpose: the quick filter offers "1" to "4".
-	assert.deepEqual(tasksWith(["1"]), []);
-	assert.deepEqual(tasksWith([]), ["high", "none"]);
+	assert.deepEqual(tasksWith(["High"]), ["high", "dataview high"]);
+	assert.equal(tasksWith([]).length, 4);
+});
+
+test("None matches tasks without a priority and [priority:: none]", () => {
+	const resolved = resolve(["- [ ] implicit", "- [ ] explicit [priority:: none]", "- [ ] high ⏫"]);
+	assert.deepEqual(
+		resolved.shown.slice(0, 2).map((r) => r.task.priority),
+		["", "No"],
+	);
+	const result = arrange(resolved, view({ quickFilter: { priorities: ["No", ""] } }), env);
+	assert.deepEqual(
+		result.tasks.map((r) => r.visual),
+		["implicit", "explicit"],
+	);
+});
+
+test("the priority filter combines selected levels with the date range and tags", () => {
+	const resolved = resolve([
+		"- [ ] high #work ⏫ 📅 2026-09-20",
+		"- [ ] none #work [priority:: none] [due:: 2026-09-30]",
+		"- [ ] low #work 🔽 📅 2026-09-25",
+		"- [ ] home #home ⏫ 📅 2026-09-25",
+		"- [ ] later #work ⏫ 📅 2026-10-01",
+		"- [ ] unplanned #work ⏫",
+	]);
+	const result = arrange(
+		resolved,
+		view({
+			quickFilter: { from: "2026-09-20", to: "2026-09-30", priorities: ["High", "No", ""], tags: ["#work"] },
+		}),
+		env,
+	);
+	assert.deepEqual(
+		result.tasks.map((r) => r.visual),
+		["high", "none"],
+	);
+	assert.equal(result.counts.todo, 2);
 });
 
 // The counter filter, as styles.css applied it: Filter hides the tasks, days and year headers without the counter's
@@ -383,6 +503,153 @@ test("the current year is the year of now, wherever the entry sits", () => {
 test("counts are taken before the counter filter", () => {
 	const result = arrange(resolve(mixed), view({ counter: "unplannedFilter" }, { counterBehavior: "Filter" }), env);
 	assert.deepEqual(result.counts, { todo: 2, overdue: 2, unplanned: 1, done: 0, cancelled: 0 });
+});
+
+const focusLines = [
+	"- [ ] oldest 📅 2024-03-01",
+	"- [ ] before today 📅 2026-09-10",
+	"- [ ] due today 📅 2026-09-18",
+	"- [x] done today ✅ 2026-09-18",
+	"- [ ] after today 📅 2026-09-25",
+	"- [ ] newest 📅 2027-01-01",
+];
+
+test("focusToday keeps the entry panel and today's rows only", () => {
+	const resolved = resolve(focusLines, { forward: false });
+	for (const entryPosition of ["top", "today", "bottom"] as const) {
+		const result = arrange(resolved, view({}, { forward: false, entryPosition }), env);
+		const days = result.years.flatMap((year) => year.days);
+		const today = days.find((day) => day.isToday);
+		assert.ok(today && today.tasks.length > 0, entryPosition);
+		const focused = focusToday(result);
+		assert.deepEqual(
+			focused.years.map((year) => year.year),
+			result.years.map((year) => year.year),
+			entryPosition,
+		);
+		assert.ok(
+			focused.years.every((year) => !year.showHeader),
+			entryPosition,
+		);
+		assert.deepEqual(
+			focused.years.map((year) => year.days.map((day) => day.key)),
+			result.years.map((year) => year.days.filter((day) => day.isToday || day.isEntry).map((day) => day.key)),
+			entryPosition,
+		);
+		assert.strictEqual(
+			focused.years.flatMap((year) => year.days).find((day) => day.isToday),
+			today,
+			entryPosition,
+		);
+	}
+});
+
+test("the entry day's rows are dropped when it is not today", () => {
+	const resolved = resolve(focusLines, { forward: false });
+	for (const entryPosition of ["top", "bottom"] as const) {
+		const result = arrange(resolved, view({}, { forward: false, entryPosition }), env);
+		const entry = result.years.flatMap((year) => year.days).find((day) => day.isEntry);
+		assert.ok(entry && !entry.isToday && entry.tasks.length > 0, entryPosition);
+		const focused = focusToday(result);
+		const days = focused.years.flatMap((year) => year.days);
+		const kept = days.find((day) => day.isEntry);
+		assert.ok(kept, entryPosition);
+		assert.notStrictEqual(kept, entry, entryPosition);
+		assert.deepEqual(kept, { ...entry, tasks: [] }, entryPosition);
+		assert.ok(
+			days.every((day) => day.tasks.every((row) => !entry.tasks.includes(row))),
+			entryPosition,
+		);
+	}
+});
+
+test("counts unchanged by todayFocus", () => {
+	const resolved = resolve(
+		[
+			"- [ ] late ⏫ 📅 2026-09-01",
+			"- [ ] due today ⏫ 📅 2026-09-18",
+			"- [ ] later ⏫ 📅 2026-09-25",
+			"- [ ] unplanned ⏫",
+			"- [x] done ⏫ ✅ 2025-05-01",
+			"- [-] cancelled ⏫ 📅 2027-01-01",
+			"- [ ] low 🔽 📅 2028-01-01",
+		],
+		{ forward: false },
+	);
+	for (const counter of ["", "todoFilter"] as const) {
+		for (const quickFilter of [undefined, { priorities: ["High"] }]) {
+			const message = `${counter || "no counter"}, ${quickFilter ? "quick filter" : "no quick filter"}`;
+			const result = arrange(
+				resolved,
+				view({ counter, quickFilter }, { forward: false, counterBehavior: "Filter" }),
+				env,
+			);
+			const counts = { todo: quickFilter ? 2 : 3, overdue: 1, unplanned: 1, done: 1, cancelled: 1 };
+			assert.deepEqual(result.counts, counts, message);
+			const focused = focusToday(result);
+			assert.strictEqual(focused.counts, result.counts, message);
+			assert.deepEqual(focused.counts, counts, message);
+		}
+	}
+});
+
+test("today without tasks is kept when it holds the entry panel", () => {
+	for (const todayLines of [[], ["- [ ] 📅 2026-09-18"]]) {
+		const message = todayLines.length ? "today's empty task is filtered" : "today has no task";
+		const result = query(
+			["- [ ] before 📅 2026-09-10", ...todayLines, "- [ ] after 📅 2026-09-25"].map((line) => task(line)),
+			view({}, { forward: false, filterEmpty: true, entryPosition: "today" }),
+			env,
+		);
+		assert.equal(result.shown.length, 2, message);
+		const today = result.years.flatMap((year) => year.days).find((day) => day.isToday);
+		assert.ok(today && today.isEntry, message);
+		assert.deepEqual(today.tasks, [], message);
+		const focused = focusToday(result);
+		assert.deepEqual(
+			focused.years.flatMap((year) => year.days),
+			[today],
+			message,
+		);
+		assert.strictEqual(focused.years.flatMap((year) => year.days)[0], today, message);
+	}
+});
+
+test("focusToday keeps the result's parts and freezes what it makes", () => {
+	for (const entryPosition of ["top", "today", "bottom"] as const) {
+		const result = arrange(
+			resolve(focusLines, { forward: false }),
+			view({}, { forward: false, entryPosition }),
+			env,
+		);
+		const before = {
+			...result,
+			shown: [...result.shown],
+			tasks: [...result.tasks],
+			counts: { ...result.counts },
+			years: result.years.map((year) => ({
+				...year,
+				statuses: [...year.statuses],
+				days: year.days.map((day) => ({ ...day, tasks: [...day.tasks], statuses: [...day.statuses] })),
+			})),
+		};
+		assert.deepEqual(unfrozen(result), [], entryPosition);
+		const focused = focusToday(result);
+		assert.deepEqual(result, before, entryPosition);
+		assert.deepEqual(unfrozen(result), [], entryPosition);
+		for (const part of ["today", "entryDay", "shown", "tasks", "counts"] as const) {
+			assert.strictEqual(focused[part], result[part], `${entryPosition}: ${part}`);
+		}
+		assert.equal(focused.years.length, result.years.length, entryPosition);
+		for (const [index, year] of focused.years.entries()) {
+			assert.equal(year.year, result.years[index].year, entryPosition);
+			assert.equal(year.label, result.years[index].label, entryPosition);
+			assert.equal(year.isCurrent, result.years[index].isCurrent, entryPosition);
+			assert.strictEqual(year.statuses, result.years[index].statuses, entryPosition);
+		}
+		assert.deepEqual(unfrozen(focused), [], entryPosition);
+		assert.deepEqual(focusToday(focused), focused, entryPosition);
+	}
 });
 
 // Languages that write numbers in their own digits

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { copy } from "@tasks-calendar-wrapper/core";
+import { settingGroups } from "../src/settings-schema";
 import { OPTIONS_DELAY_MS } from "../utils/refresh";
 
 /** The runner starts in apps/obsidian-plugin, including when invoked from the monorepo root. */
@@ -26,22 +28,53 @@ function filesIn(directory: string): string[] {
 
 // 设置 (l.223–225) | 884 行手写 UI，标题大小写不一，约 40 项平铺在 3 个标题下 | 一份带类型的设置 schema（key、默认值、文案、控件类型、分组）生成设置页；按“数据来源 / 显示 / 新建任务 / 高级”分组；句子式大小写；修改即时生效
 describe("Settings", () => {
-	// Phase 4 steps 13 and 14: the schema drives the settings generator.
-	it.todo("the typed settings schema generates the settings page");
-	// Phase 4 step 14: only the generator constructs settings controls.
-	it.todo("no new Setting is constructed outside the settings generator");
-	// Phase 4 step 14: render the four schema groups.
-	it.todo("settings are grouped into Sources, Display, New tasks and Advanced");
-	// Phase 4 step 14: use sentence case for the generated settings page.
-	it.todo("settings headings and labels use sentence case");
-	// Phase 4 step 14: display schema validation beside the affected control.
-	it.todo("a wrong-typed setting is shown in place");
-	// Phase 4 step 14, open question 2: explain delayed application beside the control.
-	it.todo("viewOpen settings say that they apply when the view opens");
-	// Phase 4 step 14, open question 2: explain delayed application beside the control.
-	it.todo("pluginLoad settings say that they apply when the plugin loads");
+	it("the typed settings schema generates the settings page", () => {
+		coveredBy(
+			"tests/settingrows.test.ts",
+			"the row model of each data.json shape lists the rows the tab shows, in order",
+		);
+	});
+	it("no new Setting is constructed outside the settings generator", () => {
+		for (const file of ["src", "timeline", "utils", "../../packages/ui/src", "../../packages/core/src"]
+			.flatMap(filesIn)
+			.filter((file) => /\.tsx?$/.test(file))) {
+			const source = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, "");
+			if (/\bnew\s+Setting\s*\(/.test(source))
+				assert.ok(file.startsWith(`src${path.sep}settings${path.sep}`), file);
+		}
+	});
+	it("settings are grouped into Sources, Display, New tasks and Advanced", () => {
+		assert.deepEqual(Object.values(copy.settings.groups), ["Sources", "Display", "New tasks", "Advanced"]);
+		assert.deepEqual(settingGroups, ["display", "newTasks", "sources", "advanced"]);
+		coveredBy("tests/settingrows.test.ts", "the rows sit in the four approved groups, in the approved order");
+	});
+	it("settings headings and labels use sentence case", () => {
+		coveredBy("tests/copy.test.ts", "settings copy follows the style guide");
+	});
+	it("a wrong-typed setting is shown in place", () => {
+		coveredBy(
+			"tests/settingrows.test.ts",
+			"every data.json shape with a value of the wrong type shows the warning and Reset in that row",
+		);
+	});
+	it("viewOpen settings say that they apply when the view opens", () => {
+		coveredBy(
+			"tests/settingrows.test.ts",
+			"each setting read when a timeline opens or Obsidian starts says so in its description",
+		);
+	});
+	it("pluginLoad settings say that they apply when the plugin loads", () => {
+		coveredBy(
+			"tests/settingrows.test.ts",
+			"each setting read when a timeline opens or Obsidian starts says so in its description",
+		);
+	});
 	// Phase 4 step 12: settings copy comes from the shared copy table.
-	it.todo("settings copy comes from the string table");
+	it("settings copy comes from the string table", () => {
+		coveredBy("tests/settingsschema.test.ts", "every spec except control none has copy");
+		coveredBy("tests/settingsschema.test.ts", "every dropdown option value is a value of the codec or type");
+		coveredBy("tests/copy.test.ts", "no user-visible string literal is written outside copy.ts");
+	});
 	it("push settings reach open views within 200 ms", () => {
 		assert.ok(OPTIONS_DELAY_MS <= 200);
 		coveredBy(
@@ -103,12 +136,16 @@ describe("Feedback and confirmation", () => {
 		coveredBy("tests/confirmmodal.test.ts", "pressing cancel answers no");
 		coveredBy("tests/confirmmodal.test.ts", "closing the dialog any other way, such as with Escape, answers no");
 	});
-	// Phase 4 step 11: route errors through one reporter.
-	it.todo("errors use one report function");
-	// Phase 4 step 11, then steps 12 and 14 for settings: centralize all user-facing copy.
-	it.todo("user-facing copy comes from one string table");
-	// Phase 4 step 11: give the copy table a type usable by later translations.
-	it.todo("the string table has a Copy type for translations");
+	it("errors use one report function", () => {
+		coveredBy("tests/copy.test.ts", "new Notice( appears only in notices.ts");
+	});
+	it("user-facing copy comes from one string table", () => {
+		coveredBy("tests/copy.test.ts", "no user-visible string literal is written outside copy.ts");
+		coveredBy("tests/copy.test.ts", "the copy table matches fixtures/copy/en.json");
+	});
+	it("the string table has a Copy type for translations", () => {
+		coveredBy("tests/copy.test.ts", "parameterised copy are typed functions");
+	});
 });
 
 // 视觉 (l.232–234) | 重复类名抢优先级，另有一份废弃 CSS | 以 Obsidian CSS 变量定义的一组 token（状态色、间距、徽标），组件只用 token；在默认主题与常见主题（如 README 提到的 Blue Topaz）下截图对比
@@ -122,13 +159,38 @@ describe("Visual", () => {
 		);
 	});
 	// Phase 4 step 22: define the status, spacing and badge tokens.
-	it.todo("status colors, spacing and badges have defined tokens");
+	it("status colors, spacing and badges have defined tokens", () => {
+		coveredBy("tests/stylesheet.test.ts", "status colors, spacing and badge tokens preserve their initial values");
+		coveredBy(
+			"tests/stylesheet.test.ts",
+			"every tcw token reference is defined in a scoped rule or by a timeline component",
+		);
+	});
 	// Phase 4 step 22: replace component literals with tokens.
-	it.todo("components use only tokens");
-	// Phase 4 steps 22 and 26: use Obsidian variables; record the open question 19 exception if 26 is declined.
-	it.todo("tokens are defined with Obsidian CSS variables");
-	// Phase 4 step 23: remove repeated specificity prefixes.
-	it.todo("selectors have no repeated specificity prefixes");
+	it("components use only tokens", () => {
+		coveredBy(
+			"../../packages/ui/tests/inlinestyle.test.ts",
+			"components set only custom properties in inline styles",
+		);
+	});
+	// Phase 4 step 26: on 2026-11-15 the user approved retaining current values as a step 27 exception.
+	it(
+		"tokens are defined with Obsidian CSS variables",
+		{ skip: "phase 4 step 26: the user approved keeping the current token values for this refactor" },
+		() => {},
+	);
+	// Phase 4 step 23: remove unnecessary prefixes; retain documented cascade protections.
+	it("unnecessary selector prefixes are removed while cascade protections remain", () => {
+		coveredBy(
+			"tests/stylesheet.test.ts",
+			"view scope remains on cascade-sensitive rules rather than every timeline rule",
+		);
+		coveredBy("tests/stylesheet.test.ts", "legacy classes unused by timeline controls have no stylesheet rules");
+		coveredBy(
+			"tests/timeline.test.ts",
+			"timeline: the stylesheet hides nothing the markup reader does not know of",
+		);
+	});
 	// Phase 4 step 0b: compare the default theme screenshots and computed styles against the base.
 	it("default theme screenshots are compared against the base", () => {
 		coveredBy(
@@ -154,18 +216,28 @@ describe("Visual", () => {
 
 // 平台 (l.235–237) | 移动端可用但未专门适配 | 定义移动端的最小可用范围（触控区域、无悬停交互），移动端继续支持
 describe("Platform", () => {
-	// Phase 4 step 16: set and verify the mobile target size.
-	it.todo("mobile touch targets are at least 44 px");
-	// Phase 4 step 16: expose every mobile action without hover.
-	it.todo("mobile interactions have no hover-only effects");
+	// Phase 4 step 16: mobile CSS and screenshot measurements enforce the target size.
+	it("mobile touch targets are at least 44 px", () => {
+		coveredBy("tests/stylesheet.test.ts", "every touch target gets --tcw-touch-target only under .is-mobile");
+		coveredBy(
+			"tests/screenshotsmobile.test.ts",
+			"a target below 44 px in either dimension fails the mobile profile",
+		);
+	});
+	// Phase 4 step 16: hover is gated; packages/ui/tests/mobile.dom.test.ts pins the touch menu and names.
+	it("mobile interactions have no hover-only effects", () => {
+		coveredBy("tests/stylesheet.test.ts", "every :hover rule is inside @media (hover: hover)");
+	});
 });
 
 // 可访问性 (l.238–240) | 图标按钮没有统一的标签与键盘操作 | 按钮带 aria-label，任务行可用键盘切换完成
 describe("Accessibility", () => {
-	// Phase 4 step 15: label every icon button.
-	it.todo("icon buttons have aria-labels");
-	// Phase 4 step 15: make a task row's completion action keyboard accessible.
-	it.todo("a task row can be toggled with the keyboard");
+	it("icon buttons have aria-labels", () => {
+		coveredBy("tests/a11y.dom.test.ts", "every interactive element is focusable and has an accessible name");
+	});
+	it("a task row can be toggled with the keyboard", () => {
+		coveredBy("tests/a11y.dom.test.ts", "Space on a focused row writes the same edit as a click");
+	});
 });
 
 // 解析行为的一致性由 fixtures/ 里的黄金样例保证：同一种任务写法在每个版本都应解析出同样的日期和状态。

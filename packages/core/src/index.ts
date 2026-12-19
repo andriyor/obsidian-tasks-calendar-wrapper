@@ -4,6 +4,7 @@
  */
 export * from "./arrange";
 export * from "./calendar";
+export * from "./copy";
 export * from "./counters";
 export * from "./dates";
 export * from "./links";
@@ -22,5 +23,6 @@ export * from "./syntax";
 export * from "./tags";
 export * from "./task";
 export * from "./whatsnew";
+export * from "./window";
 export * from "./write";
 export * from "./writeline";

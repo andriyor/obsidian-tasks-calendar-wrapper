@@ -15,11 +15,14 @@ import { MarkdownView, Notice, Platform } from "./stubs/obsidian";
 import { defaultUserOptions } from "../src/useroptions";
 import { TasksTimelineView, timelineTaskIndex } from "../src/views";
 import type { TimelineState } from "../src/state/timeline";
-import { providerValues } from "../timeline/src/components/renderprobe";
-import { TaskItemEventHandlersContext } from "../timeline/src/components/context";
-import { getTaskStatusIcon } from "../timeline/src/components/asserts/icons";
+import {
+	providerValues,
+	TaskItemEventHandlersContext,
+	getTaskStatusIcon,
+	clickTime,
+	clickIsGuarded,
+} from "@tasks-calendar-wrapper/ui";
 import { createPendingWrites } from "../timeline/src/pendingwrites";
-import { clickTime, clickIsGuarded } from "../timeline/src/components/clickguard";
 import { mountBridge, timelineElement, onTimelineRender, onStripRender } from "./component-harness";
 import { undoNoticeText } from "../timeline/src/notices";
 import { getTasksDialog } from "../timeline/src/tasksplugin";
@@ -47,9 +50,10 @@ async function mountWritingTimeline(
 	text: string,
 	toggle?: (line: string) => string,
 	probe?: { onCommit?: (container: HTMLElement) => void; suspend?: boolean },
+	plugins: Record<string, object> = {},
 ) {
 	const h = writerHarness({ "Note.md": text });
-	Object.assign(h.app, { plugins: { plugins: {} } });
+	Object.assign(h.app, { plugins: { plugins } });
 	const index = timelineTaskIndex(h.app as never);
 	const writer = h.create({
 		index,
@@ -116,13 +120,18 @@ async function mountNoteActions(
 	{ openNoteInsteadOfInPlace = true, tasks = {} }: { openNoteInsteadOfInPlace?: boolean; tasks?: object | null } = {},
 ) {
 	const text = "Heading\n\n- [ ] a";
-	const fixture = await mountWritingTimeline(t, text, (line) => line.replace("[ ]", "[x]"));
+	const fixture = await mountWritingTimeline(
+		t,
+		text,
+		(line) => line.replace("[ ]", "[x]"),
+		undefined,
+		tasks === null ? {} : { "obsidian-tasks-plugin": tasks },
+	);
 	const noteView = new MarkdownView();
 	noteView.editor = { setCursor: () => {} };
 	const openFile = t.mock.fn(async () => {});
 	const getLeaf = t.mock.fn(() => ({ view: noteView, openFile }));
 	Object.assign(fixture.h.app.workspace, { getLeaf });
-	Object.assign(fixture.h.app, { plugins: { plugins: tasks === null ? {} : { "obsidian-tasks-plugin": tasks } } });
 	const command = t.mock.fn();
 	const commands = t.mock.fn(() => ({
 		commands: { "obsidian-tasks-plugin:edit-task": { editorCheckCallback: command } },
@@ -445,7 +454,7 @@ test("mobile renders ⋯ after ✏️ and sends its click to the row menu; deskt
 	const button = mobile.container.querySelector<HTMLElement>(".info .menu");
 	assert.ok(button);
 	assert.equal(button.textContent, "⋯");
-	assert.equal(button.getAttribute("aria-label"), "Task menu");
+	assert.equal(button.getAttribute("aria-label"), "Open task menu");
 	assert.equal(button.previousElementSibling?.className, "modify");
 	const event = new MouseEvent("click", { bubbles: true, view: window });
 	await act(() => button.dispatchEvent(event));
@@ -474,7 +483,7 @@ test("the setting leaves the default context menu and hides ⋯ on mobile", asyn
 test("date badge clicks pick due, scheduled and start without opening the note", async (t) => {
 	const source = "- [ ] a 📅 2026-10-31 ⏳ 2026-10-30 🛫 2026-10-29 ✅ 2026-10-28";
 	const row = await mountPendingRow(t, source, [source.replace("[ ]", "[x]")], true);
-	const selectors = ["due at ", "scheduled to ", "start at ", "complete at "].map(
+	const selectors = ["Due: ", "Scheduled: ", "Start: ", "Completed: "].map(
 		(prefix) => `.info > a[aria-label^="${prefix}"]`,
 	);
 	for (const selector of selectors) await row.click(selector);
@@ -500,7 +509,7 @@ test("guarded mobile menu and date badge clicks do not open the note", async (t)
 	const other = parseTaskLine("- [ ] b", { moment, path: "Other.md" });
 	assert.ok(other);
 	await row.renderTasks([other, row.task]);
-	for (const selector of [".info .menu", '.info > a[aria-label^="due at "]']) {
+	for (const selector of [".info .menu", '.info > a[aria-label^="Due: "]']) {
 		const control = row.container.querySelector<HTMLElement>(selector);
 		assert.ok(control);
 		const event = new MouseEvent("click", { bubbles: true, view: window });
@@ -677,7 +686,7 @@ test("a pending write renders only its subscribed row and keeps provider values"
 	assert.equal(icons, 1, "only the affected row renders its icon");
 	assert.equal(untouched.outerHTML, html);
 	const after = providerValues();
-	for (const name of ["QuickEntryHandlerContext", "TodayFocusEventHandlersContext", "UserOptionContext"] as const)
+	for (const name of ["QuickEntryHandlerContext", "ViewActions"] as const)
 		assert.strictEqual(after[name], before[name], name);
 });
 
@@ -984,7 +993,8 @@ test("quick filter and counters stay urgent during a pending list transition", a
 		fixture.h.put("Note.md", "- [ ] a 📅 2026-01-15\n- [ ] b 📅 2026-01-16\n- [ ] c 📅 2026-01-15");
 		await fixture.h.deliver();
 		await fixture.view.onReloadTasks();
-		flushSync(() => fixture.bridge.current!.handleFilterEnable("2026-01-14", "2026-01-16", []));
+		// An inclusive today-only range keeps a and leaves out tomorrow's b.
+		flushSync(() => fixture.bridge.current!.handleFilterEnable("2026-01-15", "2026-01-15", []));
 		assert.equal(fixture.container.querySelectorAll(".task").length, 1, "the quick filter applies to the old list");
 		assert.equal(fixture.bridge.current!.state.tasks.length, 2);
 		flushSync(() => fixture.container.querySelector<HTMLElement>("#todo")!.click());
@@ -994,7 +1004,7 @@ test("quick filter and counters stay urgent during a pending list transition", a
 	assert.equal(fixture.bridge.current!.state.tasks.length, 3);
 	assert.equal(fixture.container.querySelectorAll(".task").length, 2);
 	assert.ok(fixture.container.querySelector(".taskido.todoFilter"));
-	assert.equal(fixture.bridge.current!.state.quickFilter?.from, "2026-01-14");
+	assert.equal(fixture.bridge.current!.state.quickFilter?.from, "2026-01-15");
 });
 
 test("click clock in a popout", (t) => {

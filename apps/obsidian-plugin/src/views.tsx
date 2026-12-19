@@ -1,21 +1,42 @@
-import { App, CachedMetadata, debounce, ItemView, Notice, WorkspaceLeaf } from "obsidian";
-import { createStore, dayKey, pickResolveSettings, resolveTasks, type LineTarget } from "@tasks-calendar-wrapper/core";
-import { ObsidianBridge } from "../timeline/src/obsidianbridge";
+import { App, CachedMetadata, Component, debounce, ItemView, type ViewStateResult, WorkspaceLeaf } from "obsidian";
+import {
+	copy,
+	copyJsonValue,
+	createStore,
+	dayKey,
+	deepFreeze,
+	pickResolveSettings,
+	resolveTasks,
+	type DayKey,
+	type LineTarget,
+} from "@tasks-calendar-wrapper/core";
+import { ObsidianBridge } from "../timeline/src/bridge";
 import { createReadReporter } from "../timeline/src/readreporter";
 import { createSharedTaskIndex, type ReaderSource, type SharedTaskIndex } from "../timeline/src/sharedindex";
 import { watchChanges, type TaskIndexReader } from "../timeline/src/taskindex";
 import { createShiftLedger, type TaskWriter, type WriteEvent, type WriteResult } from "../timeline/src/taskwriter";
 import { createPendingWrites } from "../timeline/src/pendingwrites";
 import { createUndoNotices } from "../timeline/src/undonotices";
-import type { NoticePresenter } from "../timeline/src/notices";
+import { reportNotice, type NoticePresenter } from "../timeline/src/notices";
+import { ERROR_NOTICE_MS } from "../timeline/src/writerconstants";
 import { flushSync } from "react-dom";
 import { createRoot, Root } from "react-dom/client";
+import type { TimelineHandle } from "@tasks-calendar-wrapper/ui";
 import { moment } from "../utils/moment";
 import { parseKeyOf } from "../utils/parsekey";
 import { changeAffectsTasks } from "../utils/refresh";
 import { createResolveEnv } from "./state/resolveenv";
 import { heldOf, initialTimelineState, type TimelineState, withOptions, withReload } from "./state/timeline";
-import { UserOption } from "./useroptions";
+import {
+	createViewSession,
+	createViewState,
+	onLoadViewState,
+	restoredViewState,
+	savedViewState,
+	type ViewSession,
+} from "./state/viewstate";
+import { defaultUserOptions, UserOption } from "./useroptions";
+import { createUiHost, type PluginUiHost } from "./uihost";
 
 export const TIMELINE_VIEW = "tasks_timeline_view";
 export const CALENDAR_VIEW = "tasks_calendar_view";
@@ -34,8 +55,25 @@ export function timelineTaskIndex(app: App): SharedTaskIndex {
 export abstract class TasksView extends ItemView {
 	private root?: Root;
 	protected abstract readonly layout: "timeline" | "calendar";
+	/** The component that owns this view's row markdown renders; unloaded when the view closes. */
+	private readonly markdownOwner = this.addChild(new Component());
+	private timelineHandle?: TimelineHandle;
+	private readonly uiHost: PluginUiHost = createUiHost({
+		owner: () => this.markdownOwner,
+		windowing: {
+			getScrollElement: () => this.containerEl.children[1] as HTMLElement | undefined,
+			getMinRows: () => this.windowMinRows(),
+			connect: (handle) => {
+				this.timelineHandle = handle;
+			},
+		},
+	});
 	/** The options, the tasks read last and the list shown, see TimelineState, which the bridge renders. */
 	private readonly store = createStore<TimelineState>(initialTimelineState());
+	/** Placeholder controls until onOpen seeds them from the session or the factory's options. */
+	private readonly viewState = createViewState(onLoadViewState(defaultUserOptions));
+	/** A same-session restore before onOpen takes precedence over its seed. */
+	private restoredBeforeOpen = false;
 	/** Tasks belonging to the committed list, which can lag behind the store during a transition. */
 	private shownTasks = this.store.getSnapshot().tasks;
 	/** A concurrent mount can commit an older snapshot after pre-mount reloads already cleared. */
@@ -85,6 +123,10 @@ export abstract class TasksView extends ItemView {
 	private readonly reporter = createReadReporter();
 
 	private isReloading = false;
+	/** The day a push last reloaded, until a reload fails or misses a note; equal pushes on that day do nothing. */
+	private pushedDay: DayKey | undefined;
+	/** An equal push did nothing while a reload was running, so it counts again if that reload fails. */
+	private pushSkippedInReload = false;
 	/** A reload was asked for while one was running, so the list is loaded again when it is done. */
 	private reloadAgain = false;
 	/** Quick entries indexed in the same tick reload once, see reloadWhenIndexed. */
@@ -97,6 +139,11 @@ export abstract class TasksView extends ItemView {
 		notes: ReaderSource,
 		private readonly writer: TaskWriter,
 		notices: Pick<NoticePresenter, "undo">,
+		/** A view made outside the plugin has its own session and opens with On Load values. */
+		private readonly session: ViewSession = createViewSession(),
+		private readonly windowMinRows: () => number | undefined = () => undefined,
+		/** Independent views cannot assume their reader is watched; the plugin supplies its current policy. */
+		private readonly skipOpenReread: () => boolean = () => false,
 	) {
 		super(leaf);
 		this.reader = notes.openReader();
@@ -106,17 +153,27 @@ export abstract class TasksView extends ItemView {
 	}
 
 	async onOpen(): Promise<void> {
+		// Link targets can change without affecting any task. Drop copied HTML for the next row remount, without
+		// reloading the task list. resolved also clears renders cached before a new target's metadata was ready.
+		const clearMarkdownCache = () => this.uiHost.clearMarkdownCache();
+		for (const ref of [
+			this.app.vault.on("create", clearMarkdownCache),
+			this.app.vault.on("rename", clearMarkdownCache),
+			this.app.vault.on("delete", clearMarkdownCache),
+			this.app.metadataCache.on("resolved", clearMarkdownCache),
+		])
+			this.markdownOwner.registerEvent(ref);
 		// The shared index marks every change for the next reload to read, see watchNotes. Only changes to files that
 		// have or had tasks reload the list, see issue #63.
 		for (const ref of watchChanges(this.app, (paths, cache) => this.onFileChanged(paths, cache)))
 			this.registerEvent(ref);
-		// The next reload reads every note, as it always has. The shared index has heard every change since the view
-		// was made, so this is now only a defence, in case one went unheard.
-		this.reader.rereadAll();
+		// The plugin's watched shared index marks startup changes. Independent views, and views that open after
+		// their plugin unloads, keep the full-read defence through the policy callback.
+		if (!this.skipOpenReread()) this.reader.rereadAll();
 		// When the view opens while Obsidian starts, the metadata of some files may not be read yet.
 		const firstResolved = this.app.metadataCache.on("resolved", () => {
 			this.app.metadataCache.offref(firstResolved);
-			this.reader.rereadAll();
+			if (!this.skipOpenReread()) this.reader.rereadAll();
 			this.requestReload();
 		});
 		this.registerEvent(firstResolved);
@@ -134,11 +191,18 @@ export abstract class TasksView extends ItemView {
 
 		container.empty();
 		this.root = createRoot(container);
+		this.uiHost.clearMarkdownCache();
+		if (!this.restoredBeforeOpen)
+			this.viewState.actions.restore(
+				this.session.lastClosed() ?? onLoadViewState(this.store.getSnapshot().options),
+			);
 		this.root.render(
 			<ObsidianBridge
 				plugin={this}
 				layout={this.layout}
+				host={this.uiHost}
 				store={this.store}
+				viewState={this.viewState}
 				resolveEnv={this.resolveEnv}
 				writer={this.viewWriter}
 				ledger={this.ledger}
@@ -151,6 +215,8 @@ export abstract class TasksView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		const { counter, todayFocus } = this.viewState.store.getSnapshot();
+		this.session.recordClosed({ counter, todayFocus });
 		this.requestReload.cancel();
 		this.stopWrites();
 		this.undoNotices.close();
@@ -167,7 +233,57 @@ export abstract class TasksView extends ItemView {
 		this.closed = true;
 		if (!this.isReloading) this.reader.close();
 		// Runs the components' cleanup, so a reload that finishes after closing renders nothing.
-		this.root?.unmount();
+		const root = this.root;
+		this.root = undefined;
+		try {
+			if (root) {
+				try {
+					// Commit an empty tree first: React 18 can retain the previous tree in its alternate root.
+					flushSync(() => root.render(null));
+				} finally {
+					root.unmount();
+				}
+			}
+		} finally {
+			if (root) {
+				// React can retain its unmounted container. Detach it from the host view and keep an empty content slot.
+				const content = this.contentEl;
+				const replacement = content.cloneNode(false) as HTMLElement;
+				content.replaceWith(replacement);
+				this.contentEl = replacement;
+			}
+			this.timelineHandle = undefined;
+			// Unloads this view's markdown children, and only them.
+			this.removeChild(this.markdownOwner);
+		}
+	}
+
+	getState(): Record<string, unknown> {
+		return savedViewState(this.viewState.store.getSnapshot(), this.session);
+	}
+
+	/** Brings a listed task into the viewport before scripts or keyboard actions inspect its row. */
+	async revealTask(id: string): Promise<boolean> {
+		return !this.closed && (this.timelineHandle?.revealTask(id) ?? false);
+	}
+
+	/** Reveals the date line of a day that belongs to the current arranged result. */
+	async revealDay(key: string): Promise<boolean> {
+		return !this.closed && (this.timelineHandle?.revealDay(key) ?? false);
+	}
+
+	/** Logical rows are counted before windowing, so fixture checks can distinguish an empty filter from a blank pane. */
+	getWindowingInfo(): ReturnType<TimelineHandle["getWindowingInfo"]> | undefined {
+		return this.closed ? undefined : this.timelineHandle?.getWindowingInfo();
+	}
+
+	async setState(state: unknown, result: ViewStateResult): Promise<void> {
+		const restored = restoredViewState(state, this.session);
+		if (restored) {
+			this.viewState.actions.restore(restored);
+			this.restoredBeforeOpen = true;
+		}
+		await super.setState(state, result);
 	}
 
 	/** Only this view's own successful writes shift the targets it has already rendered. */
@@ -250,9 +366,18 @@ export abstract class TasksView extends ItemView {
 		this.requestReload();
 	}
 
-	/** Reloads the tasks with the options. Returns once the reload is done. */
+	/** Applies the options and reloads, unless equal options have already been pushed today. */
 	onUpdateOptions(opt: UserOption): Promise<void> {
-		this.store.setState((state) => withOptions(state, opt));
+		const before = this.store.getSnapshot();
+		const next = withOptions(before, opt);
+		const day = dayKey(moment());
+		if (next === before && day === this.pushedDay) {
+			this.pushSkippedInReload = this.isReloading;
+			return Promise.resolve();
+		}
+		this.pushedDay = day;
+		// On a new day, a fresh options reference updates today's dates even when the list shown stays the same.
+		this.store.setState(next === before ? { ...before, options: deepFreeze(copyJsonValue(opt)) } : next);
 		return this.onReloadTasks();
 	}
 
@@ -311,12 +436,14 @@ export abstract class TasksView extends ItemView {
 			.update(options)
 			.then(({ tasks, warned, failures, pinned }) => {
 				this.reporter.report({ warned, failures });
+				if (failures.length > 0) this.countPushesAgain();
 				this.filesWithTasks = new Set(tasks.map((task) => task.path));
 				const { env, parseKey } = this.resolveEnv(moment());
 				const resolved = resolveTasks(tasks, options, env);
 				const kept = new Set(pinned);
 				const before = this.store.getSnapshot();
 				const reloadId = ++this.reloadId;
+				this.uiHost.clearMarkdownCache();
 				this.store.setState((state) =>
 					withReload(
 						state,
@@ -340,12 +467,14 @@ export abstract class TasksView extends ItemView {
 					flushSync(() => this.clearReloadsThrough(reloadId));
 			})
 			.catch((reason) => {
+				this.countPushesAgain();
 				this.refreshTasks ||= refreshTasks;
-				new Notice("Error when generating tasks from files: " + reason, 5000);
+				reportNotice(copy.notices.reloadFailure({ reason }), ERROR_NOTICE_MS);
 				console.error("Tasks Calendar Wrapper: reloading tasks failed", reason);
 			})
 			.finally(() => {
 				this.isReloading = false;
+				this.pushSkippedInReload = false;
 				if (this.reloadAgain) {
 					this.reloadAgain = false;
 					return this.onReloadTasks();
@@ -353,37 +482,22 @@ export abstract class TasksView extends ItemView {
 				if (this.closed) this.reader.close();
 			});
 	}
+
+	private countPushesAgain(): void {
+		this.pushedDay = undefined;
+		if (this.pushSkippedInReload) this.reloadAgain = true;
+	}
 }
 
 export class TasksTimelineView extends TasksView {
 	protected readonly layout = "timeline";
-	static view: TasksTimelineView | null = null;
-
-	constructor(leaf: WorkspaceLeaf, notes: ReaderSource, writer: TaskWriter, notices: Pick<NoticePresenter, "undo">) {
-		super(leaf, notes, writer, notices);
-		TasksTimelineView.view = this;
-	}
-
-	async onClose(): Promise<void> {
-		await super.onClose();
-		// Task rows render their markdown with this static view as the owner. Hand it to another open
-		// timeline, so a closed view and its whole task list are not kept in memory.
-		if (TasksTimelineView.view === this) {
-			TasksTimelineView.view =
-				this.app.workspace
-					.getLeavesOfType(TIMELINE_VIEW)
-					.map((leaf) => leaf.view)
-					.find((view): view is TasksTimelineView => view instanceof TasksTimelineView && view !== this) ??
-				null;
-		}
-	}
 
 	getViewType(): string {
 		return TIMELINE_VIEW;
 	}
 
 	getDisplayText(): string {
-		return "Tasks Timeline";
+		return copy.timeline.displayText;
 	}
 
 	getIcon(): string {
@@ -397,7 +511,7 @@ export class TasksCalendarView extends TasksView {
 	async onOpen(): Promise<void> {
 		await super.onOpen();
 		// Collapse both side panels if either is open, otherwise expand both
-		this.addAction("columns-3", "Toggle side panels", () => {
+		this.addAction("columns-3", copy.calendar.toggleSidePanels, () => {
 			const { leftSplit, rightSplit } = this.app.workspace;
 			const collapse = !leftSplit.collapsed || !rightSplit.collapsed;
 			for (const split of [leftSplit, rightSplit]) {
@@ -412,7 +526,7 @@ export class TasksCalendarView extends TasksView {
 	}
 
 	getDisplayText(): string {
-		return "Tasks Calendar";
+		return copy.calendar.displayText;
 	}
 
 	getIcon(): string {

@@ -1,4 +1,4 @@
-import { formatPropertyRules, parsePropertyRules, type PropertyRules } from "./properties";
+import { formatPropertyRules, parsePropertyRules, propertyRuleProblems, type PropertyRules } from "./properties";
 
 /**
  * The generic part of a settings schema: what a setting's value is, how the settings tab shows it, and how its text
@@ -22,19 +22,34 @@ export type ReadWhen = "push" | "viewOpen" | "pluginLoad" | "never";
 export interface TextCodec<T> {
 	parse(text: string): T;
 	format(value: T): string;
+	problems?(text: string): readonly { line: number }[];
 }
 
-export interface SettingSpec<K extends string = string, G extends string = string> {
+export interface SettingSpec<
+	K extends string = string,
+	G extends string = string,
+	C extends string = string,
+	O extends string = string,
+> {
 	readonly key: K;
 	readonly type: SettingType;
 	readonly control: SettingControl;
+	/** The key of the setting's texts in copy.settings; every setting with a control has one. */
+	readonly copy?: C;
+	/** Each stored dropdown value maps to its label's copy key, in the order the dropdown lists them. */
+	readonly options?: Readonly<Record<string, O>>;
 	/** How the box of a text, text area or moment format control reads and writes the value. */
 	readonly codec?: TextCodec<unknown>;
 	/** The heading the setting shows under; none for a setting without a control. */
 	readonly group?: G;
+	/**
+	 * Where the row shows within its group, when that differs from the schema's order: rows sort by `order`, or by
+	 * their place in the schema when they have none.
+	 */
+	readonly order?: number;
 	/** The setting shows only while this one is on. */
 	readonly shownWhen?: K;
-	/** Changing the setting draws the tab again: it shows or hides other settings, or its own tags change. */
+	/** Changing the setting changes what the tab shows: it shows or hides other rows, or its own tags change. */
 	readonly redrawsTab: boolean;
 	readonly readWhen: ReadWhen;
 }
@@ -75,6 +90,7 @@ export const plainTextCodec: TextCodec<string> = Object.freeze({
 export const propertyRulesCodec: TextCodec<PropertyRules> = Object.freeze({
 	parse: parsePropertyRules,
 	format: formatPropertyRules,
+	problems: propertyRuleProblems,
 });
 
 /** A setting whose value is not of the type its spec gives, and what was found instead. */

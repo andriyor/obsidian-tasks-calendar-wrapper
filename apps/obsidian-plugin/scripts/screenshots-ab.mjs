@@ -8,20 +8,28 @@ export function parseScreenshotArgs(argv) {
 	const values = {};
 	const unknown = [];
 	const themeValues = [];
+	const profileValues = [];
 	let update = false;
 	let styles = false;
 	let pinTheme = false;
+	let expandedFilter = false;
+	let windowingParity = false;
+	let forceWindowing = false;
 	let only;
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		if (arg === "--update") update = true;
 		else if (arg === "--styles") styles = true;
 		else if (arg === "--pin-theme") pinTheme = true;
+		else if (arg === "--expanded-filter") expandedFilter = true;
+		else if (arg === "--windowing-parity") windowingParity = true;
+		else if (arg === "--force-windowing") forceWindowing = true;
 		else if (arg.startsWith("--themes=")) themeValues.push(arg.slice("--themes=".length));
+		else if (arg.startsWith("--profile=")) profileValues.push(arg.slice("--profile=".length));
 		else if (arg === "--any-base") values[arg] = true;
 		else if (arg.startsWith("--only=")) only ??= arg.slice("--only=".length);
 		else {
-			const name = ["--ab", "--candidate", "--report"].find(
+			const name = ["--ab", "--candidate", "--report", "--review", "--record"].find(
 				(option) => arg === option || arg.startsWith(`${option}=`),
 			);
 			if (!name) {
@@ -37,13 +45,99 @@ export function parseScreenshotArgs(argv) {
 	}
 	if (unknown.length)
 		throw new Error(
-			`unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --pin-theme, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.`,
+			`unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --profile=desktop|mobile, --pin-theme, --expanded-filter with --review <dir> or --record <dir>, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.`,
 		);
-	if (pinTheme && (update || styles || only !== undefined || themeValues.length || Object.keys(values).length))
+	if (profileValues.some((value) => value !== "desktop" && value !== "mobile") || new Set(profileValues).size > 1)
+		throw new Error("--profile takes desktop or mobile; use only one profile value.");
+	const profile = profileValues[0] ?? "desktop";
+	if (windowingParity) {
+		const incompatible = [
+			[expandedFilter, "--expanded-filter"],
+			[forceWindowing, "--force-windowing"],
+			[update, "--update"],
+			[styles, "--styles"],
+			[pinTheme, "--pin-theme"],
+			[only !== undefined, "--only"],
+			[themeValues.length > 0, "--themes"],
+			[profile === "mobile", "--profile=mobile"],
+			...["--ab", "--candidate", "--any-base", "--review", "--record"].map((name) => [
+				values[name] !== undefined,
+				name,
+			]),
+		].find(([present]) => present);
+		if (incompatible) throw new Error(`--windowing-parity cannot be combined with ${incompatible[1]}.`);
+		if (values["--report"] === null) throw new Error("--report needs a file to write the report to.");
+		return {
+			mode: "windowing-parity",
+			update: false,
+			only: "",
+			ab: null,
+			themes: "default",
+			windowingReport: values["--report"] ?? null,
+		};
+	}
+	if (forceWindowing) {
+		const incompatible = [
+			[expandedFilter, "--expanded-filter"],
+			[update, "--update"],
+			[styles, "--styles"],
+			[pinTheme, "--pin-theme"],
+			[profile === "mobile", "--profile=mobile"],
+			...["--ab", "--candidate", "--report", "--any-base", "--review", "--record"].map((name) => [
+				values[name] !== undefined,
+				name,
+			]),
+		].find(([present]) => present);
+		if (incompatible) throw new Error(`--force-windowing cannot be combined with ${incompatible[1]}.`);
+	}
+	if (profile === "mobile") {
+		const incompatible = [
+			[values["--ab"] !== undefined, "--ab"],
+			[styles, "--styles"],
+			[themeValues.includes("all"), "--themes=all"],
+			[pinTheme, "--pin-theme"],
+		].find(([present]) => present);
+		if (incompatible) throw new Error(`--profile=mobile cannot be combined with ${incompatible[1]}.`);
+	}
+	if (
+		!expandedFilter &&
+		pinTheme &&
+		(update || styles || only !== undefined || themeValues.length || Object.keys(values).length)
+	)
 		throw new Error("--pin-theme takes no other option.");
 	if (themeValues.some((value) => value !== "default" && value !== "all"))
 		throw new Error("--themes takes default or all, such as --themes=all.");
 	if (new Set(themeValues).size > 1) throw new Error("--themes was given twice with different values.");
+	const expandedOptions = ["--review", "--record"].filter((name) => values[name] !== undefined);
+	if (!expandedFilter && expandedOptions.length)
+		throw new Error(`${expandedOptions.join(", ")} only go with --expanded-filter.`);
+	if (expandedFilter) {
+		const incompatible = [
+			[update, "--update"],
+			[styles, "--styles"],
+			[pinTheme, "--pin-theme"],
+			[only !== undefined, "--only"],
+			[profile === "mobile", "--profile=mobile"],
+			...["--ab", "--candidate", "--report", "--any-base"].map((name) => [values[name] !== undefined, name]),
+		].find(([present]) => present);
+		if (incompatible) throw new Error(`--expanded-filter cannot be combined with ${incompatible[1]}.`);
+		if (expandedOptions.length > 1) throw new Error("Choose either --review or --record for --expanded-filter.");
+		const option = expandedOptions[0];
+		if (option && values[option] === null) throw new Error(`${option} needs a directory.`);
+		if (option === "--record" && themeValues.length)
+			throw new Error("--record uses the reviewed artifact's theme set; leave out --themes.");
+		return {
+			mode: "expanded-filter",
+			update: false,
+			only: "",
+			ab: null,
+			themes: themeValues[0] ?? "default",
+			expandedFilter: {
+				action: option === "--review" ? "review" : option === "--record" ? "record" : "check",
+				directory: option ? values[option] : null,
+			},
+		};
+	}
 	if (values["--ab"] === undefined) {
 		const stray = ["--candidate", "--report", "--any-base"].filter((name) => values[name] !== undefined);
 		if (stray.length) throw new Error(`${stray.join(", ")} only go with --ab <ref>.`);
@@ -54,7 +148,8 @@ export function parseScreenshotArgs(argv) {
 		if (update) throw new Error("--ab compares two builds and records no baseline; leave out --update.");
 		if (styles) throw new Error("leave out --styles, --ab compares styles already.");
 	}
-	if (update && only) throw new Error("--only cannot be combined with --update, which replaces all screenshots.");
+	if (profile === "desktop" && update && only)
+		throw new Error("--only cannot be combined with --update, which replaces all screenshots.");
 	const ab =
 		values["--ab"] === undefined
 			? null
@@ -70,6 +165,8 @@ export function parseScreenshotArgs(argv) {
 		only: only ?? "",
 		ab,
 		themes: themeValues[0] ?? "default",
+		...(profile === "mobile" ? { profile } : {}),
+		...(forceWindowing ? { forceWindowing: true } : {}),
 	};
 }
 

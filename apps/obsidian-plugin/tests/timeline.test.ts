@@ -5,20 +5,23 @@ import "./setup";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import "moment/locale/ar";
 
 import { query, taskRowModel, type QuickFilter, type Task } from "@tasks-calendar-wrapper/core";
+import { onTimelineRender } from "@tasks-calendar-wrapper/ui";
 import { defaultUserOptions, type UserOption } from "../src/useroptions";
-import { TimelineView } from "../timeline/src/components/timelineview";
+import { timelineElement } from "./timeline-element";
 import { readTasks } from "../timeline/src/taskadapter";
 import { moment } from "../utils/moment";
 import { goldenApp, loadVault } from "./golden-vault";
+import { notesApp } from "./view-harness";
+import { cssRules } from "./css-rules";
 import { allWithClass, classesOf, displayedLines, findClass, parseMarkup, textOf, type Element } from "./markup";
 import {
 	assertDisplayed,
 	displayed,
+	entryLines,
 	NOW,
 	SCREENSHOT_NOW,
 	settingsOf,
@@ -30,8 +33,8 @@ import {
 
 /**
  * The timeline's views, rendered to markup from fixtures/golden-vault the way the plugin renders them, against what a
- * real Obsidian displayed (see visible-states.ts). The views take their layout from core's query, so only the
- * stylesheet's rules that are left (Focus on today, the Focus highlight) hide or mark anything.
+ * real Obsidian displayed (see visible-states.ts). The views take their layout from core's query and focusToday;
+ * the stylesheet's Focus highlight marks the matching rows.
  */
 
 // The screenshots were taken with today pinned to noon, in English. Loading the Arabic locale switched moment to it.
@@ -46,11 +49,103 @@ function rendered(tasks: readonly Task[], state: State, extra: Partial<UserOptio
 		defaultTodayFocus: state.todayFocus,
 		...extra,
 	};
-	return renderToStaticMarkup(createElement(TimelineView, { userOptions, tasks, quickFilter }));
+	return renderToStaticMarkup(timelineElement({ userOptions, tasks, quickFilter }));
 }
 
 let golden: Promise<Task[]> | undefined;
 const goldenTasks = () => (golden ??= readTasks(goldenApp(loadVault()), defaultUserOptions, moment));
+
+const focusTasks = (todayText = "today") =>
+	readTasks(
+		notesApp({
+			"Before.md": "- [ ] before 📅 2026-01-14",
+			"Today.md": `- [ ] ${todayText} 📅 2026-01-15`,
+			"After.md": "- [ ] after 📅 2026-01-16",
+		}) as never,
+		defaultUserOptions,
+		moment,
+	);
+
+const focusEntryLines = (todo: number) => entryLines({ todo, overdue: 1, unplanned: 0 }).map((line) => ({ line }));
+const focusTodayLines = [{ line: "date Thursday, Jan, 15" }, { line: "  task due: … | Today · Today", text: "today" }];
+
+test("timeline: Focus on today shows the entry panel at the top and today's rows", async () => {
+	const tasks = await focusTasks();
+	assert.deepEqual(displayedLines(rendered(tasks, { position: "top", todayFocus: true }, { forward: false })), [
+		...focusEntryLines(2),
+		...focusTodayLines,
+	]);
+});
+
+test("timeline: Focus on today shows the entry panel at today and today's rows", async () => {
+	const tasks = await focusTasks();
+	assert.deepEqual(displayedLines(rendered(tasks, { position: "today", todayFocus: true }, { forward: false })), [
+		...focusEntryLines(2),
+		...focusTodayLines,
+	]);
+});
+
+test("timeline: Focus on today shows the entry panel at the bottom and today's rows", async () => {
+	const tasks = await focusTasks();
+	assert.deepEqual(displayedLines(rendered(tasks, { position: "bottom", todayFocus: true }, { forward: false })), [
+		...focusTodayLines,
+		...focusEntryLines(2),
+	]);
+});
+
+test("timeline: Focus on today keeps today and its entry panel when filtered empty tasks leave it without rows", async () => {
+	const tasks = await focusTasks("");
+	const state: State = { position: "today", todayFocus: true };
+	const extra = { forward: false, filterEmpty: true };
+	assert.equal(tasks.length, 3, "the empty task is present before resolving");
+	const result = query(tasks, { settings: { ...settingsOf(state), ...extra }, counter: "" }, { now: NOW, moment });
+	const today = result.years.flatMap((year) => year.days).find((day) => day.isToday);
+	assert.ok(today?.isEntry);
+	assert.deepEqual(today.tasks, []);
+	assert.deepEqual(displayedLines(rendered(tasks, state, extra)), focusEntryLines(1));
+	assert.deepEqual(displayedLines(rendered(tasks, { ...state, todayFocus: false }, extra)), [
+		{ line: "year 2026" },
+		{ line: "date Wednesday, Jan, 14" },
+		{ line: "  task overdue: … | Yesterday · Before", text: "before" },
+		...focusEntryLines(1),
+		{ line: "date Friday, Jan, 16" },
+		{ line: "  task scheduled: … | Tomorrow · After", text: "after" },
+	]);
+});
+
+test("timeline: Focus on today renders only today's rows", async () => {
+	const tasks = await goldenTasks();
+	const names = stateNames.filter((name) => stateOf(name).todayFocus);
+	assert.equal(names.length, 21);
+	for (const name of names) {
+		const state = stateOf(name);
+		const counter = state.counter ? (`${state.counter}Filter` as const) : "";
+		const result = query(tasks, { settings: settingsOf(state), counter }, { now: NOW, moment });
+		const today = result.years.flatMap((year) => year.days).find((day) => day.isToday);
+		assert.ok(today, name);
+		const markup = parseMarkup(rendered(tasks, state));
+		assert.equal(allWithClass(markup, "year").length, 0, `${name}: no year headers`);
+		assert.deepEqual(
+			allWithClass(markup, "task").map(({ attrs }) => [
+				attrs["data-line"],
+				attrs["data-task"],
+				attrs["data-link"],
+			]),
+			today.tasks.map(({ task }) => [
+				String(task.line),
+				task.statusMarker,
+				task.section.path.replace("'", "&apos;"),
+			]),
+			`${name}: today's rows in order`,
+		);
+		assert.ok(
+			allWithClass(markup, "details").every((element) => classesOf(element).includes("today")),
+			`${name}: only today's details`,
+		);
+		for (const panel of ["quickFilterBar", "counters", "quickEntryPanel"])
+			assert.equal(allWithClass(markup, panel).length, 1, `${name}: ${panel}`);
+	}
+});
 
 test("timeline: the views display what the timeline displayed in Obsidian, in every state", async () => {
 	const tasks = await goldenTasks();
@@ -105,7 +200,15 @@ test("timeline: each row carries its row model's place, marker, link and status,
 			[String(model.line), model.statusMarker, String(model.col), model.link, String(model.isDailyNote)],
 			resolved.task.id,
 		);
-		assert.deepEqual([attrs["class"], attrs["aria-label"]], [`task ${model.status}`, model.fileTitle]);
+		assert.deepEqual(
+			[attrs["class"], attrs["role"], attrs["aria-label"]],
+			[`task ${model.status}`, "listitem", undefined],
+		);
+		const ids = attrs["aria-labelledby"].split(" ");
+		assert.equal(ids.length, 2);
+		const content = allWithClass(rows[i], "content")[0];
+		const summary = allWithClass(rows[i], "tcw-sr-only")[0];
+		assert.deepEqual([content.attrs["id"], summary.attrs["id"]], ids);
 		assert.equal(attrs["style"], `--task-color:${(model.color as string | undefined) || "var(--text-muted)"}`);
 	});
 });
@@ -158,7 +261,9 @@ test("timeline: days and years are marked with today, their year in the locale's
 						"data-year": element.attrs["data-year"],
 						"data-types": element.attrs["data-types"],
 					},
-					expected,
+					element === outer[i]
+						? { ...expected, class: expected.class + (day.isEntry ? "" : " tcw-day") }
+						: expected,
 					`${name}, ${day.key}`,
 				);
 			}
@@ -182,6 +287,55 @@ test("timeline: days and years are marked with today, their year in the locale's
 				"years are written in Arabic digits",
 			);
 	}
+});
+
+test("timeline: every day content carries the estimate", async (t) => {
+	const tasks = await goldenTasks();
+	const cases: { name: string; quickFilter?: QuickFilter }[] = [
+		{ name: "light-today-all-days-no-counter" },
+		{ name: "light-top-all-days-no-counter" },
+		{ name: "light-bottom-all-days-no-counter" },
+		{ name: "light-today-all-days-no-counter", quickFilter: { priorities: ["High"] } },
+	];
+	let hasMultipleRows = false;
+	for (const { name, quickFilter } of cases) {
+		await t.test(`${name}${quickFilter ? " with High priority" : ""}`, () => {
+			const state = stateOf(name);
+			const result = query(
+				tasks,
+				{ settings: settingsOf(state), counter: "", quickFilter },
+				{ now: NOW, moment },
+			);
+			const shown = result.years.flatMap((year) => year.days).filter((day) => day.tasks.length > 0);
+			const markup = parseMarkup(rendered(tasks, state, {}, quickFilter));
+			const outer = allWithClass(markup, "details").filter((element) => findClass(element, "dateLine"));
+			assert.equal(outer.length, shown.length, name);
+			shown.forEach((day, i) => {
+				assert.equal(classesOf(outer[i]).includes("tcw-day"), !day.isEntry, `${name}, ${day.key}`);
+				assert.equal(
+					outer[i].attrs["style"],
+					day.isEntry
+						? undefined
+						: `--tcw-day-estimate:calc(${day.tasks.length} * var(--tcw-day-row-estimate) + 41px)`,
+					`${name}, ${day.key}`,
+				);
+			});
+			const skipped = shown.filter((day) => !day.isEntry);
+			assert.equal(allWithClass(markup, "tcw-day").length, skipped.length, name);
+			const withEstimate = (element: Element): Element[] => [
+				...(element.attrs["style"]?.includes("--tcw-day-estimate") ? [element] : []),
+				...element.children.flatMap((child) => (typeof child === "string" ? [] : withEstimate(child))),
+			];
+			assert.equal(withEstimate(markup).length, skipped.length, name);
+			hasMultipleRows ||= skipped.some((day) => day.tasks.length > 1);
+			const skippedToday = allWithClass(markup, "details").filter((element) => {
+				const classes = classesOf(element);
+				return classes.includes("today") && classes.includes("tcw-day");
+			});
+			assert.equal(skippedToday.length > 0, state.position !== "today", name);
+		});
+	}
+	assert.ok(hasMultipleRows, "a non-entry day has more than one row");
 });
 
 test("timeline: a saved counter is read as its class was, so a saved todo filters as todoFilter did", async () => {
@@ -220,10 +374,17 @@ test("timeline: a saved counter whose class turns its Filter on filters, whateve
 	}
 });
 
-test("timeline: years are keyed by place, then by year, so React builds the entry day again when they shift", async () => {
+test("timeline: years are keyed by place, then by year, so React builds the entry day again when they shift", async (t) => {
 	const tasks = await goldenTasks();
 	const userOptions = settingsOf(stateOf("light-today-all-days-no-counter"));
-	const view = new TimelineView({ userOptions, tasks });
+	let tree: unknown;
+	t.after(
+		onTimelineRender((_props, rendered) => {
+			tree = rendered;
+			return rendered;
+		}),
+	);
+	renderToStaticMarkup(timelineElement({ userOptions, tasks }));
 	const years = query(tasks, { settings: userOptions, counter: "" }, { now: NOW, moment }).years;
 	/** The children of the first element under `node` whose children are an array. */
 	const listUnder = (node: unknown): { key: unknown; props: { children: { key: unknown } } }[] => {
@@ -231,7 +392,7 @@ test("timeline: years are keyed by place, then by year, so React builds the entr
 		if (Array.isArray(children)) return children;
 		return listUnder(children);
 	};
-	const keyed = listUnder(view.render());
+	const keyed = listUnder(tree);
 	assert.deepEqual(
 		keyed.map((fragment) => [fragment.key, fragment.props.children.key]),
 		years.map((year, i) => [String(i), String(year.year)]),
@@ -250,53 +411,26 @@ test("timeline: the counter's class stays on the timeline for its highlight, wit
 	}
 });
 
-/** Every rule of a stylesheet, inside at-rules too: its selectors, without the prefix that scopes them to the view. */
-function cssRules(css: string): { selectors: string[]; body: string }[] {
-	const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
-	const rules: { selectors: string[]; body: string }[] = [];
-	let prelude = "";
-	for (let i = 0; i < text.length; i++) {
-		const char = text[i];
-		if (char === "{") {
-			// An at-rule such as @media opens a block of rules, which are read as any other.
-			if (!prelude.trim().startsWith("@")) {
-				const end = text.indexOf("}", i);
-				rules.push({ selectors: selectorsOf(prelude), body: text.slice(i + 1, end) });
-				i = end;
-			}
-			prelude = "";
-		} else if (char === "}") prelude = "";
-		else prelude += char;
-	}
-	return rules;
-}
-
-/** A rule's selectors, split at the commas outside parentheses, with their spaces collapsed. */
-function selectorsOf(prelude: string): string[] {
-	const selectors: string[] = [];
-	let depth = 0;
-	let current = "";
-	for (const char of prelude) {
-		depth += char === "(" ? 1 : char === ")" ? -1 : 0;
-		if (char === "," && depth === 0) {
-			selectors.push(current);
-			current = "";
-		} else current += char;
-	}
-	return [...selectors, current]
-		.map((selector) =>
-			selector
-				.replace(/\s+/g, " ")
-				.replace(/\( /g, "(")
-				.replace(/ \)/g, ")")
-				.trim()
-				.replace('.workspace-leaf-content[data-type="tasks_timeline_view"] ', ""),
-		)
-		.filter(Boolean);
-}
-
 // The test runs in the plugin's folder.
 const stylesheet = () => cssRules(readFileSync("styles.css", "utf8"));
+
+test("timeline: the day estimate's row height is defined on .taskido", () => {
+	const rules = stylesheet();
+	assert.ok(
+		rules.some(
+			({ selectors, body }) =>
+				selectors.includes(".taskido") && /(^|[;\s])--tcw-day-row-estimate\s*:\s*43px\s*(;|$)/.test(body),
+		),
+	);
+	const skippedDay = rules.find(({ selectors }) => selectors.includes(".taskido .details.tcw-day"));
+	assert.ok(skippedDay);
+	assert.ok(
+		skippedDay.body
+			.split(";")
+			.map((declaration) => declaration.replace(/\s+/g, " ").trim())
+			.includes("contain-intrinsic-size: auto var(--tcw-day-estimate)"),
+	);
+});
 
 test("timeline: the stylesheet hides nothing the markup reader does not know of", () => {
 	const hiding = stylesheet()
@@ -309,16 +443,6 @@ test("timeline: the stylesheet hides nothing the markup reader does not know of"
 			".taskido.noCounters .counters",
 			".taskido.noQuickEntry .quickEntryPanel",
 			".taskido.noYear .year",
-			".taskido.todayFocus .details:not(.today)",
-			".taskido.todayFocus .year",
-			// Classes the timeline never sets.
-			'.taskido.noDone .details[data-types="done"]',
-			".taskido.noDone .task.done",
-			'.taskido.noDone .year[data-types="done"]',
-			".taskido.noUnplanned .counter#unplanned",
-			'.taskido.noUnplanned .details[data-types="unplanned"]',
-			".taskido.noUnplanned .task.unplanned",
-			'.taskido.noUnplanned .year[data-types="unplanned"]',
 			// Parts of a row: its badges, as the options turn them off, and its checkbox. The screenshots keep the defaults.
 			".taskido .task .info:empty",
 			".taskido .timeline input.icon",
@@ -332,6 +456,30 @@ test("timeline: the stylesheet hides nothing the markup reader does not know of"
 			".taskido.noRelative .relative",
 			".taskido.noRepeat .repeat",
 			".taskido.noTag .tag",
+			// Decorative priority chrome is aria-hidden, or is a pseudo-element absent from parsed markup.
+			".taskido .priorityCheck",
+			".taskido .priorityFilter summary::-webkit-details-marker",
+			// The custom date stays mounted for draft continuity; the reader recognizes its hidden attribute.
+			".taskido .entryMeta .taskDue[hidden]",
+			// Settings are outside the timeline's markup.
+			".tasks-calendar-wrapper-settings [hidden]",
+			".tasks-calendar-wrapper-settings .tcw-settings-tag-chip > .setting-item-info",
+			".tasks-calendar-wrapper-settings .tcw-settings-palette-chip > .setting-item-info",
+			// The real sample rows share the view-scoped option-hiding declarations.
+			...[
+				".taskido.noYear .year",
+				".taskido.noRepeat .repeat",
+				".taskido.noModify .modify",
+				".taskido.noTag .tag",
+				".taskido.noPriority .priority",
+				".taskido.noFile .task .file",
+				".taskido.noHeader .task .header",
+				".taskido.noFile .task .info > .file",
+				".taskido.noInfo .task .line:nth-child(2)",
+				".taskido.noRelative .relative",
+				".taskido.noQuickEntry .quickEntryPanel",
+				".taskido.noCounters .counters",
+			].map((selector) => `.tasks-calendar-wrapper-settings .tcw-settings-preview-surface ${selector}`),
 		].sort(),
 	);
 });

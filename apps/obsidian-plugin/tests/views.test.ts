@@ -14,7 +14,7 @@ import { initialTimelineState, withReload } from "../src/state/timeline";
 import { defaultUserOptions, type UserOption } from "../src/useroptions";
 import { ConfirmModal } from "../src/confirm-modal";
 import { heldOf, TasksTimelineView, timelineTaskIndex } from "../src/views";
-import { quickFilterOf } from "../timeline/src/obsidianbridge";
+import { quickFilterOf } from "../timeline/src/bridgeactions";
 import { bridgeActions, type BridgeHandle, type BridgeProps } from "./component-harness";
 import { readTasks } from "../timeline/src/taskadapter";
 import { moment } from "../utils/moment";
@@ -114,6 +114,33 @@ test("a reload of the same notes changes nothing, and so does a setting that cha
 	assert.equal(changes(), 2);
 });
 
+test("an equal push on a new day reloads", async (t) => {
+	t.after(() => {
+		moment.now = () => GOLDEN_NOW;
+	});
+	const { view, store } = openView(notesApp({ "A.md": "- [ ] alpha 📅 2026-03-20" }));
+	await view.onUpdateOptions({ ...defaultUserOptions });
+	const reload = t.mock.method(view, "onReloadTasks");
+	moment.now = () => GOLDEN_NOW + DAY;
+	await view.onUpdateOptions(structuredClone(store.getSnapshot().options));
+	assert.equal(reload.mock.callCount(), 1);
+	await view.onUpdateOptions(structuredClone(store.getSnapshot().options));
+	assert.equal(reload.mock.callCount(), 1);
+});
+
+test("a reload that no push started does not stand in for the new day's equal push", async (t) => {
+	t.after(() => {
+		moment.now = () => GOLDEN_NOW;
+	});
+	const { view, store } = openView(notesApp({ "A.md": "- [ ] alpha 📅 2026-03-20" }));
+	await view.onUpdateOptions({ ...defaultUserOptions });
+	moment.now = () => GOLDEN_NOW + DAY;
+	await view.onReloadTasks();
+	const reload = t.mock.method(view, "onReloadTasks");
+	await view.onUpdateOptions(structuredClone(store.getSnapshot().options));
+	assert.equal(reload.mock.callCount(), 1);
+});
+
 test("every reload hands the bridge new frozen tasks, also when nothing changed, and the options frozen", async () => {
 	// The timeline remembers what it worked out by the tasks array. Status changes only with the day; each reload
 	// still hands over a new array, as it always has.
@@ -156,6 +183,17 @@ test("a reload asked for while one runs runs once more when it is done", async (
 	assert.equal(lists, 1, "the second reload waits for the first");
 	await first;
 	assert.equal(lists, 2);
+});
+
+test("an equal push while the first reload runs starts no second reload", async (t) => {
+	const app = notesApp({ "A.md": "- [ ] alpha 📅 2026-03-20" });
+	const listed = t.mock.method(app.vault, "getMarkdownFiles");
+	const { view } = openView(app);
+	const first = view.onUpdateOptions({ ...defaultUserOptions });
+	const second = view.onUpdateOptions({ ...defaultUserOptions });
+	assert.equal(listed.mock.callCount(), 1);
+	await Promise.all([first, second]);
+	assert.equal(listed.mock.callCount(), 1);
 });
 
 test("a reload uses the options it started with, and options changed meanwhile reload again", async () => {
@@ -219,7 +257,7 @@ test("options pushed during a running reload never render the old list under new
 	}
 });
 
-test("equal-valued options reuse the reload's list", async () => {
+test("options that resolve the same reuse the reload's list", async () => {
 	const app = notesApp({ "Inbox.md": "- [ ] a 📅 2026-01-20" });
 	const opened = openView(app);
 	await opened.view.onUpdateOptions({ ...defaultUserOptions });
@@ -231,9 +269,9 @@ test("equal-valued options reuse the reload's list", async () => {
 	assert.equal(taskCache.resolutionCount, 0);
 	assert.deepEqual(rows(), ["Inbox.md:0"]);
 	assert.equal(taskCache.resolutionCount, 0, "the first render uses the reload's list");
-	const reloading = opened.view.onUpdateOptions({ ...opened.store.getSnapshot().options });
+	const reloading = opened.view.onUpdateOptions({ ...opened.store.getSnapshot().options, dateFormat: "DD.MM.YYYY" });
 	assert.deepEqual(rows(), ["Inbox.md:0"]);
-	assert.equal(taskCache.resolutionCount, 0, "equal-valued options reuse it before the new reload finishes");
+	assert.equal(taskCache.resolutionCount, 0, "options that resolve the same reuse it before the new reload finishes");
 	await reloading;
 	assert.notEqual((bridge.state as { tasks: unknown }).tasks, opened.store.getSnapshot().tasks);
 	assert.deepEqual(rows(), ["Inbox.md:0"]);
@@ -324,10 +362,70 @@ test("a reload that fails says so, and the next reload runs", async () => {
 	const { view, store } = openView(app);
 	shownNotices.length = 0;
 	await view.onUpdateOptions({ ...defaultUserOptions });
-	assert.deepEqual(shownNotices, ["Error when generating tasks from files: Error: the vault is not ready"]);
+	assert.deepEqual(shownNotices, ["Could not reload tasks from notes: Error: the vault is not ready"]);
 	assert.deepEqual(store.getSnapshot().tasks, []);
 	await view.onReloadTasks();
 	assert.ok(store.getSnapshot().tasks.length > 100);
+});
+
+test("an equal push after a failed reload reloads", async (t) => {
+	const app = notesApp({ "A.md": "- [ ] alpha 📅 2026-03-20" });
+	const listed = app.vault.getMarkdownFiles;
+	let fail = true;
+	app.vault.getMarkdownFiles = () => {
+		if (!fail) return listed();
+		fail = false;
+		throw new Error("the vault is not ready");
+	};
+	const { view, store } = openView(app);
+	await view.onUpdateOptions({ ...defaultUserOptions });
+	assert.deepEqual(store.getSnapshot().tasks, []);
+	const reload = t.mock.method(view, "onReloadTasks");
+	await view.onUpdateOptions(structuredClone(store.getSnapshot().options));
+	assert.equal(reload.mock.callCount(), 1);
+	assert.deepEqual(ids(store.getSnapshot().tasks), ["A.md:0"]);
+});
+
+test("an equal push during a reload that fails retries once it has failed", async (t) => {
+	const app = notesApp({ "A.md": "- [ ] alpha 📅 2026-03-20" });
+	let release = () => {};
+	let failing = true;
+	const { view, store } = openView(app);
+	const held = view as unknown as { reader: { update: (...args: unknown[]) => Promise<unknown> } };
+	const { reader } = held;
+	held.reader = {
+		...reader,
+		update: (...args) => {
+			if (!failing) return reader.update(...args);
+			failing = false;
+			return new Promise((_, reject) => {
+				release = () => reject(new Error("the vault is not ready"));
+			});
+		},
+	};
+	t.mock.method(console, "error", () => {});
+	const first = view.onUpdateOptions({ ...defaultUserOptions });
+	await view.onUpdateOptions({ ...defaultUserOptions });
+	release();
+	await first;
+	assert.deepEqual(ids(store.getSnapshot().tasks), ["A.md:0"]);
+});
+
+test("an equal push after a reload with an unreadable note reloads", async (t) => {
+	const app = notesApp({ "A.md": "- [ ] alpha 📅 2026-03-20" });
+	const cachedRead = app.vault.cachedRead;
+	let fail = true;
+	app.vault.cachedRead = async (file) => {
+		if (!fail) return cachedRead(file);
+		fail = false;
+		throw new Error("the disk was busy");
+	};
+	t.mock.method(console, "error", () => {});
+	const { view, store } = openView(app);
+	await view.onUpdateOptions({ ...defaultUserOptions });
+	assert.deepEqual(store.getSnapshot().tasks, []);
+	await view.onUpdateOptions(structuredClone(store.getSnapshot().options));
+	assert.deepEqual(ids(store.getSnapshot().tasks), ["A.md:0"]);
 });
 
 // The quick filter, as the bridge keeps it
@@ -403,21 +501,22 @@ test("quick filter survives a reload that changes the list", async () => {
 	assert.deepEqual(rows().sort(), ["Done.md:0", "Inbox.md:0"]);
 });
 
-test("quick entry clears the quick filter", async () => {
+test("quick entry refreshes the list while preserving the quick filter", async () => {
 	const notes = { "Inbox.md": "- [ ] beta 📅 2026-01-20", "Later.md": "- [ ] alpha 📅 2026-01-25" };
 	const app = notesApp(notes);
 	const opened = openView(app);
 	await opened.view.onUpdateOptions({ ...defaultUserOptions });
 	const { bridge, rows } = bridgeOf(opened, app);
 	bridge.handleFilterEnable("2026-01-19", "2026-01-21", []);
-	assert.ok(bridge.state.quickFilter);
+	const filter = bridge.state.quickFilter;
+	assert.ok(filter);
 	assert.deepEqual(rows(), ["Inbox.md:0"]);
 	await opened.view.onReloadTasks();
 	assert.notEqual(bridge.state.tasks, opened.store.getSnapshot().tasks);
 	bridge.onUpdateTasks();
-	assert.equal(bridge.state.quickFilter, undefined);
+	assert.strictEqual(bridge.state.quickFilter, filter);
 	assert.equal(bridge.state.tasks, opened.store.getSnapshot().tasks);
-	assert.deepEqual(rows().sort(), ["Inbox.md:0", "Later.md:0"]);
+	assert.deepEqual(rows(), ["Inbox.md:0"]);
 });
 
 test("clearing the input clears the filter", async () => {
@@ -443,22 +542,24 @@ test("inputs show the applied filter after a reload", async () => {
 	const { bridge } = bridgeOf(opened, app);
 	const markup = () => renderToStaticMarkup(bridge.render() as ReactElement);
 	const unfiltered = markup();
-	assert.match(unfiltered, /<option value="append" selected="">New Task<\/option>/);
-	assert.doesNotMatch(unfiltered, /<input[^>]*type="date"/);
+	assert.match(unfiltered, /<option value="all" selected="">All dates<\/option>/);
+	assert.match(unfiltered, /class="newTask"/);
+	assert.doesNotMatch(unfiltered, /class="dateRange"/);
 
-	// The priority selector passes its option value, as before.
-	bridge.handleFilterEnable("2026-01-19", "2026-01-21", ["1"]);
+	// The priority selector passes the task's priority label.
+	bridge.handleFilterEnable("2026-01-19", "2026-01-21", ["High"]);
 	notes["Inbox.md"] = "- [ ] beta, renamed ⏫ 📅 2026-01-20";
 	opened.edited("Inbox.md");
 	await opened.view.onReloadTasks();
 	const filtered = markup();
 	assert.deepEqual(
-		[...filtered.matchAll(/<input\b[^>]*type="date"[^>]*>/g)].map((match) => /value="([^"]*)"/.exec(match[0])?.[1]),
+		[...filtered.matchAll(/<input\b[^>]*type="date"[^>]*>/g)]
+			.filter((match) => !match[0].includes('class="taskDue"'))
+			.map((match) => /value="([^"]*)"/.exec(match[0])?.[1]),
 		["2026-01-19", "2026-01-21"],
 	);
-	assert.match(filtered, /<option value="filter" selected="">Filter<\/option>/);
-	assert.match(filtered, /<option value="1">High🎯<\/option>/);
-	assert.match(filtered, /<a>High🎯<\/a>/);
+	assert.match(filtered, /<option value="custom" selected="">/);
+	assert.match(filtered, /<input(?=[^>]*type="checkbox")(?=[^>]*value="High")(?=[^>]*checked="")[^>]*>/);
 });
 
 test("new options reach the bridge at once, and keep the quick filter while the list shown stays", async () => {
@@ -1334,21 +1435,22 @@ test("closing the view before indexed: no reload", async (t) => {
 	assert.deepEqual(f.h.errors, []);
 });
 
-test("quick entry still clears the quick filter, and the reload keeps it cleared", async (t) => {
+test("quick entry preserves the quick filter through indexed reloads", async (t) => {
 	const f = await writingViews(t, "## Tasks\n- [ ] a");
 	const first = f.opened[0];
 	first.bridge.handleFilterEnable("2026-01-19", "2026-01-21", []);
-	assert.ok(first.bridge.state.quickFilter);
+	const filter = first.bridge.state.quickFilter;
+	assert.ok(filter);
 	assert.equal(await first.bridge.handleCreateNewTask("Note.md", "new"), true);
-	assert.equal(first.bridge.state.quickFilter, undefined);
+	assert.strictEqual(first.bridge.state.quickFilter, filter);
 	assert.deepEqual(reloadCounts(f), [0, 0]);
 	await f.h.deliver();
 	assert.deepEqual(reloadCounts(f), [1, 0]);
-	assert.equal(first.bridge.state.quickFilter, undefined);
+	assert.strictEqual(first.bridge.state.quickFilter, filter);
 	assert.ok(first.bridge.state.tasks.some((task) => task.visual === "new"));
 	await f.h.clock.advance(600);
 	assert.deepEqual(reloadCounts(f), [1, 1]);
-	assert.equal(first.bridge.state.quickFilter, undefined);
+	assert.strictEqual(first.bridge.state.quickFilter, filter);
 });
 
 /** A writer feed whose releases and reader pins can be placed between a render and its commit. */
@@ -1502,12 +1604,14 @@ test("queued clears apply in order", async (t) => {
 	assert.equal(f.view.ledger.shift("Note.md", 3), 4, "only the second write's shift remains");
 });
 
-test("quick entry while a list transition is pending clears what its list shows", async (t) => {
+test("quick entry while a list transition is pending preserves filtering and releases the current list", async (t) => {
 	const f = await transitionWrites(t);
 	const b = deferredBridgeOf(f, f.h.app);
 	t.after(() => b.bridge.unmount());
 	b.bridge.handleFilterEnable("2026-01-19", "2026-01-21", []);
 	b.flush();
+	const filter = b.bridge.state.quickFilter;
+	assert.ok(filter);
 	const write = f.pending(1);
 	f.view.ledger.recordWrite(1, "Note.md", 0, 1);
 	write.release();
@@ -1518,11 +1622,11 @@ test("quick entry while a list transition is pending clears what its list shows"
 	b.bridge.onUpdateTasks();
 	b.flushLatest();
 	assert.equal(b.bridge.state.tasks, f.store.getSnapshot().tasks);
-	assert.equal(b.bridge.state.quickFilter, undefined);
+	assert.strictEqual(b.bridge.state.quickFilter, filter);
 	assert.equal(f.view.pendingWrites.getSnapshot("Note.md:0"), undefined);
 	assert.equal(f.view.ledger.shift("Note.md", 1), 1);
 	b.flush();
-	assert.equal(b.bridge.state.quickFilter, undefined, "the transition cannot restore the quick filter");
+	assert.strictEqual(b.bridge.state.quickFilter, filter, "the transition preserves the quick filter");
 });
 
 test("closing the view while a list transition is pending clears nothing afterwards and renders nothing", async (t) => {

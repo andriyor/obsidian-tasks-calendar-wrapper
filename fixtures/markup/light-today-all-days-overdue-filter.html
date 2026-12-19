@@ -42,71 +42,217 @@
       <div>
       </div>
       <div>
-        <div aria-label="Focus today" class="todayHeader">
-          Focus On Today
+        <div aria-label="Focus on today" aria-pressed="false" class="todayHeader" role="button" tabindex="0">
+          Focus on today
         </div>
-        <div class="counters">
-          <div aria-label="Todo Tasks" class="counter" id="todo">
-            <div class="count">
-              65
+        <div class="entryControls">
+          <div class="counters">
+            <div aria-label="Toggle to-do counter" aria-pressed="false" class="counter" id="todo" role="button" tabindex="0">
+              <div class="count">
+                65
+              </div>
+              <div class="label">
+                To-do
+              </div>
             </div>
-            <div class="label">
-              Todo
+            <div aria-label="Toggle overdue counter" aria-pressed="true" class="counter" id="overdue" role="button" tabindex="0">
+              <div class="count">
+                19
+              </div>
+              <div class="label">
+                Overdue
+              </div>
             </div>
-          </div>
-          <div aria-label="Overdue Tasks" class="counter" id="overdue">
-            <div class="count">
-              19
-            </div>
-            <div class="label">
-              Overdue
-            </div>
-          </div>
-          <div aria-label="Unplanned Tasks" class="counter" id="unplanned">
-            <div class="count">
-              85
-            </div>
-            <div class="label">
-              Unplanned
-            </div>
-          </div>
-        </div>
-        <div class="tagFilterBar">
-          <input aria-label="Show only tasks with this tag" placeholder="🏷️ Filter by tag: #home" type="search" value="">
-        </div>
-        <div class="quickEntryPanel">
-          <div class="left">
-            <div class="actionSelect">
-              <select class="actionName" name="Action">
-                <option value="append">
-                  New Task
-                </option>
-                <option value="filter">
-                  Filter
-                </option>
-              </select>
-              <select aria-label="Select a note to add a new task to" class="fileSelect" name="File name">
-                <option selected="" style="white-space: nowrap;" title="Inbox.md" value="Inbox.md">
-                  📄 Inbox
-                </option>
-                <option style="white-space: nowrap;" title="2026, January 15 - Thursday.md" value="2026, January 15 - Thursday.md">
-                  📄 2026, January 15 - Thursday
-                </option>
-              </select>
-            </div>
-            <div class="left">
-              <input class="newTask" placeholder="Enter your tasks here" type="text">
+            <div aria-label="Toggle unplanned counter" aria-pressed="false" class="counter" id="unplanned" role="button" tabindex="0">
+              <div class="count">
+                85
+              </div>
+              <div class="label">
+                Unplanned
+              </div>
             </div>
           </div>
-          <div class="right">
-            <button aria-label="Append new task to selected note" class="ok">
-              <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
-                <polyline points="9 10 4 15 9 20">
-                </polyline>
-                <path d="M20 4v7a4 4 0 0 1-4 4H4">
-                </path>
-              </svg>
+          <div class="quickFilterBar">
+            <select aria-label="Filter by date" class="dateScope">
+              <option value="all">
+                All dates
+              </option>
+              <option value="week">
+                Next 7 days
+              </option>
+              <option value="custom">
+                Custom range
+              </option>
+            </select>
+            <div class="tagFilterBar">
+              <input aria-label="Filter by tags" placeholder="Tags: #work #home" type="search" value="">
+            </div>
+            <details class="priorityFilter t-acc" data-open="false">
+              <summary aria-expanded="false" aria-label="Filter by priority" data-active="false">
+                <span class="prioritySummary">
+                  Priority
+                </span>
+                <span aria-hidden="true" class="priorityChevron t-acc-chevron">
+                  <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="m6 9 6 6 6-6">
+                    </path>
+                  </svg>
+                </span>
+              </summary>
+              <div aria-hidden="true" aria-label="Filter by priority" class="priorityOptions t-dropdown" data-origin="top-right" inert="" role="group">
+                <label class="priorityOption" data-selected="false">
+                  <input type="checkbox" value="Highest">
+                  <span class="priorityOptionLabel">
+                    Highest
+                  </span>
+                  <span aria-hidden="true" class="priorityCheck">
+                    <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                      <path d="m5 12 4 4L19 6">
+                      </path>
+                    </svg>
+                  </span>
+                </label>
+                <label class="priorityOption" data-selected="false">
+                  <input type="checkbox" value="High">
+                  <span class="priorityOptionLabel">
+                    High
+                  </span>
+                  <span aria-hidden="true" class="priorityCheck">
+                    <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                      <path d="m5 12 4 4L19 6">
+                      </path>
+                    </svg>
+                  </span>
+                </label>
+                <label class="priorityOption" data-selected="false">
+                  <input type="checkbox" value="Medium">
+                  <span class="priorityOptionLabel">
+                    Medium
+                  </span>
+                  <span aria-hidden="true" class="priorityCheck">
+                    <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                      <path d="m5 12 4 4L19 6">
+                      </path>
+                    </svg>
+                  </span>
+                </label>
+                <label class="priorityOption" data-selected="false">
+                  <input type="checkbox" value="No">
+                  <span class="priorityOptionLabel">
+                    None
+                  </span>
+                  <span aria-hidden="true" class="priorityCheck">
+                    <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                      <path d="m5 12 4 4L19 6">
+                      </path>
+                    </svg>
+                  </span>
+                </label>
+                <label class="priorityOption" data-selected="false">
+                  <input type="checkbox" value="Low">
+                  <span class="priorityOptionLabel">
+                    Low
+                  </span>
+                  <span aria-hidden="true" class="priorityCheck">
+                    <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                      <path d="m5 12 4 4L19 6">
+                      </path>
+                    </svg>
+                  </span>
+                </label>
+                <label class="priorityOption" data-selected="false">
+                  <input type="checkbox" value="Lowest">
+                  <span class="priorityOptionLabel">
+                    Lowest
+                  </span>
+                  <span aria-hidden="true" class="priorityCheck">
+                    <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                      <path d="m5 12 4 4L19 6">
+                      </path>
+                    </svg>
+                  </span>
+                </label>
+              </div>
+            </details>
+            <button aria-label="Clear all filters" class="clearFilters" type="button">
+              Clear
             </button>
+          </div>
+          <div class="quickEntryPanel t-acc" data-open="false">
+            <div class="entryMain">
+              <span aria-hidden="true" class="entryPlus">
+                +
+              </span>
+              <input aria-label="New task" class="newTask" placeholder="Enter a task" type="text" value="">
+              <button aria-label="Add task to selected note" class="ok" type="button">
+                Add
+              </button>
+            </div>
+            <div aria-hidden="true" class="entryMetaReveal t-acc-panel" inert="">
+              <div class="t-acc-panel-inner">
+                <div class="entryMeta">
+                  <label>
+                    Save to
+                    <select aria-label="Select a note for the new task" class="fileSelect">
+                      <option value="Inbox.md">
+                        Inbox
+                      </option>
+                      <option value="2026, January 15 - Thursday.md">
+                        2026, January 15 - Thursday
+                      </option>
+                    </select>
+                  </label>
+                  <div aria-label="Due date for the new task" class="entryDue" role="group">
+                    <select aria-label="Choose a due date" class="taskDuePreset">
+                      <option disabled="" hidden="" value="">
+                        Due
+                      </option>
+                      <option value="none">
+                        No date
+                      </option>
+                      <option value="today">
+                        Today
+                      </option>
+                      <option value="tomorrow">
+                        Tomorrow
+                      </option>
+                      <option value="custom">
+                        Choose date…
+                      </option>
+                    </select>
+                    <input aria-label="Due date for the new task" class="taskDue" hidden="" type="date" value="">
+                  </div>
+                  <label>
+                    <span class="tcw-sr-only">
+                      Priority
+                    </span>
+                    <select aria-label="Priority for the new task" class="taskPriority">
+                      <option value="">
+                        Priority
+                      </option>
+                      <option value="Highest">
+                        Highest
+                      </option>
+                      <option value="High">
+                        High
+                      </option>
+                      <option value="Medium">
+                        Medium
+                      </option>
+                      <option value="No">
+                        None
+                      </option>
+                      <option value="Low">
+                        Low
+                      </option>
+                      <option value="Lowest">
+                        Lowest
+                      </option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div class="details today" data-types="overdue due scheduled start process unplanned" data-year="2026">
@@ -118,10 +264,10 @@
             </div>
           </div>
           <div class="details today" data-types="overdue due scheduled start process unplanned" data-year="2026">
-            <div class="content">
-              <div aria-label="Emoji dates" class="task overdue" data-col="27" data-dailynote="false" data-line="5" data-link="Emoji dates.md" data-task=" " style="--task-color: var(--text-muted);">
+            <div class="content" role="list">
+              <div aria-labelledby="tcw-#-2026-01-15-Emoji%20dates.md%3A5-text tcw-#-2026-01-15-Emoji%20dates.md%3A5-summary" class="task overdue" data-col="27" data-dailynote="false" data-line="5" data-link="Emoji dates.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="0">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -134,13 +280,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Emoji%20dates.md%3A5-text">
                     <a>
                       overdue
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Saturday, Jan, 10" class="relative">
+                    <a aria-label="Due: Saturday, Jan, 10" class="relative" role="button" tabindex="0">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -181,10 +327,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Emoji%20dates.md%3A5-summary">
+                  Overdue, Due: Saturday, Jan, 10, Emoji dates
+                </span>
               </div>
-              <div aria-label="Emoji dates" class="task overdue" data-col="75" data-dailynote="false" data-line="12" data-link="Emoji dates.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Emoji%20dates.md%3A12-text tcw-#-2026-01-15-Emoji%20dates.md%3A12-summary" class="task overdue" data-col="75" data-dailynote="false" data-line="12" data-link="Emoji dates.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -197,13 +346,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Emoji%20dates.md%3A12-text">
                     <a>
                       starts in one year and is due in the next
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="start at Wednesday, Dec, 31" class="relative">
+                    <a aria-label="Start: Wednesday, Dec, 31" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z">
@@ -214,7 +363,7 @@
                         15 days ago
                       </div>
                     </a>
-                    <a aria-label="due at Friday, Jan, 2" class="relative">
+                    <a aria-label="Due: Friday, Jan, 2" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -255,10 +404,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Emoji%20dates.md%3A12-summary">
+                  Overdue, Start: Wednesday, Dec, 31, Due: Friday, Jan, 2, Emoji dates
+                </span>
               </div>
-              <div aria-label="Emoji dates" class="task overdue" data-col="28" data-dailynote="false" data-line="18" data-link="Emoji dates.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Emoji%20dates.md%3A18-text tcw-#-2026-01-15-Emoji%20dates.md%3A18-summary" class="task overdue" data-col="28" data-dailynote="false" data-line="18" data-link="Emoji dates.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -271,13 +423,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Emoji%20dates.md%3A18-text">
                     <a>
                       leap day
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Thursday, Feb, 29" class="relative">
+                    <a aria-label="Due: Thursday, Feb, 29" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -318,10 +470,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Emoji%20dates.md%3A18-summary">
+                  Overdue, Due: Thursday, Feb, 29, Emoji dates
+                </span>
               </div>
-              <div aria-label="Emoji dates" class="task overdue" data-col="56" data-dailynote="false" data-line="21" data-link="Emoji dates.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Emoji%20dates.md%3A21-text tcw-#-2026-01-15-Emoji%20dates.md%3A21-summary" class="task overdue" data-col="56" data-dailynote="false" data-line="21" data-link="Emoji dates.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -334,13 +489,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Emoji%20dates.md%3A21-text">
                     <a>
                       recurring
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="scheduled to Monday, Jan, 12" class="relative">
+                    <a aria-label="Scheduled: Monday, Jan, 12" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M5 22h14">
@@ -357,7 +512,7 @@
                         3 days ago
                       </div>
                     </a>
-                    <a aria-label="due at Wednesday, Jan, 14" class="relative">
+                    <a aria-label="Due: Wednesday, Jan, 14" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -374,7 +529,7 @@
                         Yesterday
                       </div>
                     </a>
-                    <a aria-label="recurrent: every week" class="repeat">
+                    <a aria-label="Repeats: every week" class="repeat">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="m17 2 4 4-4 4">
@@ -415,10 +570,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Emoji%20dates.md%3A21-summary">
+                  Overdue, Scheduled: Monday, Jan, 12, Due: Wednesday, Jan, 14, Emoji dates
+                </span>
               </div>
-              <div aria-label="Emoji dates" class="task overdue" data-col="77" data-dailynote="false" data-line="31" data-link="Emoji dates.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Emoji%20dates.md%3A31-text tcw-#-2026-01-15-Emoji%20dates.md%3A31-summary" class="task overdue" data-col="77" data-dailynote="false" data-line="31" data-link="Emoji dates.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -431,13 +589,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Emoji%20dates.md%3A31-text">
                     <a>
                       write the report
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="scheduled to Sunday, Jan, 11" class="relative">
+                    <a aria-label="Scheduled: Sunday, Jan, 11" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M5 22h14">
@@ -454,7 +612,7 @@
                         4 days ago
                       </div>
                     </a>
-                    <a aria-label="due at Tuesday, Jan, 13" class="relative">
+                    <a aria-label="Due: Tuesday, Jan, 13" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -471,7 +629,7 @@
                         2 days ago
                       </div>
                     </a>
-                    <a aria-label="recurrent: every week" class="repeat">
+                    <a aria-label="Repeats: every week" class="repeat">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="m17 2 4 4-4 4">
@@ -488,7 +646,7 @@
                         every week
                       </div>
                     </a>
-                    <a aria-label="priority: High" class="priority">
+                    <a aria-label="Priority: High" class="priority">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <circle cx="12" cy="12" r="10">
@@ -500,7 +658,7 @@
                         </svg>
                       </div>
                       <div class="label">
-                        High Priority
+                        High priority
                       </div>
                     </a>
                     <a aria-label="Emoji dates.md" class="file">
@@ -525,7 +683,7 @@
                           &gt;  Emoji dates
                       </span>
                     </a>
-                    <a aria-label="#work" class="tag" href="#work" rel="noopener" style="--tag-color: var(--text-muted); z-index: 9999;" target="_blank">
+                    <a aria-label="#work" class="tag" href="#work" rel="noopener" style="--tag-color: var(--text-muted);" tabindex="-1" target="_blank">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z">
@@ -538,7 +696,7 @@
                         work
                       </div>
                     </a>
-                    <a aria-label="#home" class="tag" href="#home" rel="noopener" style="--tag-color: var(--text-muted); z-index: 9999;" target="_blank">
+                    <a aria-label="#home" class="tag" href="#home" rel="noopener" style="--tag-color: var(--text-muted);" tabindex="-1" target="_blank">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z">
@@ -553,10 +711,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Emoji%20dates.md%3A31-summary">
+                  Overdue, Scheduled: Sunday, Jan, 11, Due: Tuesday, Jan, 13, Emoji dates
+                </span>
               </div>
-              <div aria-label="Inbox" class="task overdue" data-col="89" data-dailynote="false" data-line="12" data-link="Inbox.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Inbox.md%3A12-text tcw-#-2026-01-15-Inbox.md%3A12-summary" class="task overdue" data-col="89" data-dailynote="false" data-line="12" data-link="Inbox.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -569,13 +730,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Inbox.md%3A12-text">
                     <a>
                       Ten, Nine, Eight, Seven, Six, Five, Four, Three , Two, One, Liftoff
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Friday, May, 26" class="relative">
+                    <a aria-label="Due: Friday, May, 26" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -615,10 +776,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Inbox.md%3A12-summary">
+                  Overdue, Due: Friday, May, 26, Inbox
+                </span>
               </div>
-              <div aria-label="Inbox" class="task overdue" data-col="54" data-dailynote="false" data-line="13" data-link="Inbox.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Inbox.md%3A13-text tcw-#-2026-01-15-Inbox.md%3A13-summary" class="task overdue" data-col="54" data-dailynote="false" data-line="13" data-link="Inbox.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -631,13 +795,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Inbox.md%3A13-text">
                     <a>
                       This is Ground Control to Major Tom
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Friday, May, 26" class="relative">
+                    <a aria-label="Due: Friday, May, 26" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -677,10 +841,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Inbox.md%3A13-summary">
+                  Overdue, Due: Friday, May, 26, Inbox
+                </span>
               </div>
-              <div aria-label="Inbox" class="task overdue" data-col="47" data-dailynote="false" data-line="14" data-link="Inbox.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Inbox.md%3A14-text tcw-#-2026-01-15-Inbox.md%3A14-summary" class="task overdue" data-col="47" data-dailynote="false" data-line="14" data-link="Inbox.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -693,13 +860,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Inbox.md%3A14-text">
                     <a>
                       You've really made the grade
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Friday, May, 26" class="relative">
+                    <a aria-label="Due: Friday, May, 26" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -739,10 +906,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Inbox.md%3A14-summary">
+                  Overdue, Due: Friday, May, 26, Inbox
+                </span>
               </div>
-              <div aria-label="Inbox" class="task overdue" data-col="69" data-dailynote="false" data-line="15" data-link="Inbox.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Inbox.md%3A15-text tcw-#-2026-01-15-Inbox.md%3A15-summary" class="task overdue" data-col="69" data-dailynote="false" data-line="15" data-link="Inbox.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -755,13 +925,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Inbox.md%3A15-text">
                     <a>
                       And the papers want to know whose shirts you wear
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Friday, May, 26" class="relative">
+                    <a aria-label="Due: Friday, May, 26" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -801,10 +971,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Inbox.md%3A15-summary">
+                  Overdue, Due: Friday, May, 26, Inbox
+                </span>
               </div>
-              <div aria-label="Inbox" class="task overdue" data-col="69" data-dailynote="false" data-line="16" data-link="Inbox.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Inbox.md%3A16-text tcw-#-2026-01-15-Inbox.md%3A16-summary" class="task overdue" data-col="69" data-dailynote="false" data-line="16" data-link="Inbox.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -817,13 +990,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Inbox.md%3A16-text">
                     <a>
                       Now it's time to leave the capsule if you dare
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Friday, May, 26" class="relative">
+                    <a aria-label="Due: Friday, May, 26" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -863,10 +1036,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Inbox.md%3A16-summary">
+                  Overdue, Due: Friday, May, 26, Inbox
+                </span>
               </div>
-              <div aria-label="Inbox" class="task overdue" data-col="57" data-dailynote="false" data-line="17" data-link="Inbox.md" data-task="&gt;" style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Inbox.md%3A17-text tcw-#-2026-01-15-Inbox.md%3A17-summary" class="task overdue" data-col="57" data-dailynote="false" data-line="17" data-link="Inbox.md" data-task="&gt;" role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input checked="" class="icon" data-task="&gt;" type="checkbox">
+                  <input aria-label="Complete task" checked="" class="icon" data-task="&gt;" tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -879,13 +1055,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Inbox.md%3A17-text">
                     <a>
                       This is Major Tom to Ground Control
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Friday, May, 26" class="relative">
+                    <a aria-label="Due: Friday, May, 26" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -925,10 +1101,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Inbox.md%3A17-summary">
+                  Overdue, Due: Friday, May, 26, Inbox
+                </span>
               </div>
-              <div aria-label="Markers" class="task overdue" data-col="17" data-dailynote="false" data-line="3" data-link="Markers.md" data-task="&gt;" style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Markers.md%3A3-text tcw-#-2026-01-15-Markers.md%3A3-summary" class="task overdue" data-col="17" data-dailynote="false" data-line="3" data-link="Markers.md" data-task="&gt;" role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input checked="" class="icon" data-task="&gt;" type="checkbox">
+                  <input aria-label="Complete task" checked="" class="icon" data-task="&gt;" tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -941,7 +1120,7 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Markers.md%3A3-text">
                     <a>
                       Rescheduled
                     </a>
@@ -970,10 +1149,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Markers.md%3A3-summary">
+                  Overdue, Markers
+                </span>
               </div>
-              <div aria-label="Markers" class="task overdue" data-col="34" data-dailynote="false" data-line="29" data-link="Markers.md" data-task="X" style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Markers.md%3A29-text tcw-#-2026-01-15-Markers.md%3A29-summary" class="task overdue" data-col="34" data-dailynote="false" data-line="29" data-link="Markers.md" data-task="X" role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input checked="" class="icon" data-task="X" type="checkbox">
+                  <input aria-label="Complete task" checked="" class="icon" data-task="X" tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -986,13 +1168,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Markers.md%3A29-text">
                     <a>
                       uppercase done
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Saturday, Jan, 10" class="relative">
+                    <a aria-label="Due: Saturday, Jan, 10" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -1032,10 +1214,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Markers.md%3A29-summary">
+                  Overdue, Due: Saturday, Jan, 10, Markers
+                </span>
               </div>
-              <div aria-label="Status" class="task overdue" data-col="37" data-dailynote="false" data-line="7" data-link="Status.md" data-task="&gt;" style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Status.md%3A7-text tcw-#-2026-01-15-Status.md%3A7-summary" class="task overdue" data-col="37" data-dailynote="false" data-line="7" data-link="Status.md" data-task="&gt;" role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input checked="" class="icon" data-task="&gt;" type="checkbox">
+                  <input aria-label="Complete task" checked="" class="icon" data-task="&gt;" tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -1048,7 +1233,7 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Status.md%3A7-text">
                     <a>
                       forwarded marker without a date
                     </a>
@@ -1078,10 +1263,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Status.md%3A7-summary">
+                  Overdue, Status
+                </span>
               </div>
-              <div aria-label="Status" class="task overdue" data-col="46" data-dailynote="false" data-line="13" data-link="Status.md" data-task="&gt;" style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Status.md%3A13-text tcw-#-2026-01-15-Status.md%3A13-summary" class="task overdue" data-col="46" data-dailynote="false" data-line="13" data-link="Status.md" data-task="&gt;" role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input checked="" class="icon" data-task="&gt;" type="checkbox">
+                  <input aria-label="Complete task" checked="" class="icon" data-task="&gt;" tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -1094,13 +1282,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Status.md%3A13-text">
                     <a>
                       forwarded marker due today
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Thursday, Jan, 15" class="relative">
+                    <a aria-label="Due: Thursday, Jan, 15" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -1141,10 +1329,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Status.md%3A13-summary">
+                  Overdue, Due: Thursday, Jan, 15, Status
+                </span>
               </div>
-              <div aria-label="Status" class="task overdue" data-col="60" data-dailynote="false" data-line="14" data-link="Status.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Status.md%3A14-text tcw-#-2026-01-15-Status.md%3A14-summary" class="task overdue" data-col="60" data-dailynote="false" data-line="14" data-link="Status.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -1157,13 +1348,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Status.md%3A14-text">
                     <a>
                       overdue but scheduled today
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="scheduled to Thursday, Jan, 15" class="relative">
+                    <a aria-label="Scheduled: Thursday, Jan, 15" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M5 22h14">
@@ -1180,7 +1371,7 @@
                         Today
                       </div>
                     </a>
-                    <a aria-label="due at Saturday, Jan, 10" class="relative">
+                    <a aria-label="Due: Saturday, Jan, 10" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -1221,10 +1412,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Status.md%3A14-summary">
+                  Overdue, Scheduled: Thursday, Jan, 15, Due: Saturday, Jan, 10, Status
+                </span>
               </div>
-              <div aria-label="Status" class="task overdue" data-col="57" data-dailynote="false" data-line="15" data-link="Status.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Status.md%3A15-text tcw-#-2026-01-15-Status.md%3A15-summary" class="task overdue" data-col="57" data-dailynote="false" data-line="15" data-link="Status.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -1237,13 +1431,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Status.md%3A15-text">
                     <a>
                       reopened, done date kept
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Saturday, Jan, 10" class="relative">
+                    <a aria-label="Due: Saturday, Jan, 10" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -1260,7 +1454,7 @@
                         5 days ago
                       </div>
                     </a>
-                    <a aria-label="complete at Thursday, Jan, 15" class="relative">
+                    <a aria-label="Completed: Thursday, Jan, 15" class="relative">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z">
@@ -1297,10 +1491,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Status.md%3A15-summary">
+                  Overdue, Due: Saturday, Jan, 10, Completed: Thursday, Jan, 15, Status
+                </span>
               </div>
-              <div aria-label="Status" class="task overdue" data-col="55" data-dailynote="false" data-line="16" data-link="Status.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Status.md%3A16-text tcw-#-2026-01-15-Status.md%3A16-summary" class="task overdue" data-col="55" data-dailynote="false" data-line="16" data-link="Status.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -1313,13 +1510,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Status.md%3A16-text">
                     <a>
                       overdue, starts today
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="start at Thursday, Jan, 15" class="relative">
+                    <a aria-label="Start: Thursday, Jan, 15" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z">
@@ -1330,7 +1527,7 @@
                         Today
                       </div>
                     </a>
-                    <a aria-label="due at Saturday, Jan, 10" class="relative">
+                    <a aria-label="Due: Saturday, Jan, 10" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -1371,10 +1568,13 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Status.md%3A16-summary">
+                  Overdue, Start: Thursday, Jan, 15, Due: Saturday, Jan, 10, Status
+                </span>
               </div>
-              <div aria-label="Status" class="task overdue" data-col="80" data-dailynote="false" data-line="17" data-link="Status.md" data-task=" " style="--task-color: var(--text-muted);">
+              <div aria-labelledby="tcw-#-2026-01-15-Status.md%3A17-text tcw-#-2026-01-15-Status.md%3A17-summary" class="task overdue" data-col="80" data-dailynote="false" data-line="17" data-link="Status.md" data-task=" " role="listitem" style="--task-color: var(--text-muted);" tabindex="-1">
                 <div class="timeline">
-                  <input class="icon" data-task=" " type="checkbox">
+                  <input aria-label="Complete task" class="icon" data-task=" " tabindex="-1" type="checkbox">
                   <label class="icon">
                     <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="12" cy="12" r="10">
@@ -1387,13 +1587,13 @@
                   </label>
                 </div>
                 <div class="lines">
-                  <div class="content">
+                  <div class="content" id="tcw-#-2026-01-15-Status.md%3A17-text">
                     <a>
                       overdue, unplanned field today
                     </a>
                   </div>
                   <div class="line info">
-                    <a aria-label="due at Saturday, Jan, 10" class="relative">
+                    <a aria-label="Due: Saturday, Jan, 10" class="relative" role="button" tabindex="-1">
                       <div class="icon">
                         <svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
                           <rect height="18" rx="2" ry="2" width="18" x="3" y="4">
@@ -1434,6 +1634,9 @@
                     </a>
                   </div>
                 </div>
+                <span class="tcw-sr-only" id="tcw-#-2026-01-15-Status.md%3A17-summary">
+                  Overdue, Due: Saturday, Jan, 10, Status
+                </span>
               </div>
             </div>
           </div>

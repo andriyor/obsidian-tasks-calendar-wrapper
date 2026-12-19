@@ -1,8 +1,7 @@
 /** Types for the screenshot argument parser, pure A/B comparisons and Markdown report. */
 
 /** The selected screenshot mode and the options needed before any git or Obsidian work starts. */
-export type ScreenshotArgs = {
-	mode: "screenshots" | "styles" | "ab" | "pin-theme";
+type CommonScreenshotArgs = {
 	update: boolean;
 	/** The substring from --only=<text>, or an empty string when no filter was supplied. */
 	only: string;
@@ -15,16 +14,42 @@ export type ScreenshotArgs = {
 	} | null;
 	/** --themes=default uses light and dark; --themes=all also uses Blue Topaz light and dark. */
 	themes: "default" | "all";
+	/** Present only for --profile=mobile; a desktop run parses to the same object as before profiles existed. */
+	profile?: "mobile";
+	/** Present only for --force-windowing; sets the per-view debug threshold before its factory runs. */
+	forceWindowing?: true;
+	/** Present only in the standalone --windowing-parity mode; never records a baseline. */
+	windowingReport?: string | null;
 };
+
+export type ScreenshotArgs = CommonScreenshotArgs &
+	(
+		| { mode: "screenshots" | "styles" | "ab" | "pin-theme" | "windowing-parity"; expandedFilter?: never }
+		| {
+				mode: "expanded-filter";
+				expandedFilter: { action: "review" | "record" | "check"; directory: string | null };
+				profile?: never;
+				forceWindowing?: never;
+				windowingReport?: never;
+		  }
+	);
 
 /**
  * Parses --ab/--candidate/--report with a separate or = value, --any-base, --styles, --update, --only=<text>,
- * --themes=default|all and --pin-theme. Defaults to mode "screenshots", update false, only "", ab null and
- * themes "default"; --styles selects "styles", --ab selects "ab" and --pin-theme selects "pin-theme".
- * Unsupported arguments are rejected first, then --pin-theme combinations, invalid or conflicting --themes
+ * --themes=default|all, --profile=desktop|mobile and --pin-theme. Defaults to mode "screenshots", update false,
+ * only "", ab null, themes "default" and no profile (desktop); --styles selects "styles", --ab selects "ab" and
+ * --pin-theme selects "pin-theme". Mobile allows --only with --update, but rejects --ab, --styles,
+ * --themes=all and --pin-theme. Repeating the same profile is allowed; conflicting or invalid values fail.
+ * --windowing-parity selects its standalone mode, accepts only --report and --profile=desktop, and adds
+ * windowingReport (null by default). --force-windowing adds forceWindowing: true for ordinary desktop
+ * screenshot comparisons, rejects baseline updates and other modes, and leaves --only/--themes available.
+ * Unsupported arguments are rejected first, then profile values and mobile combinations, --pin-theme,
+ * invalid or conflicting --themes
  * values, missing A/B values or stray A/B options, and the remaining incompatible combinations.
  * Throws plain Errors with these exact messages:
- * - unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --pin-theme, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.
+ * - unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --profile=desktop|mobile, --pin-theme, --expanded-filter with --review <dir> or --record <dir>, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.
+ * - --profile takes desktop or mobile; use only one profile value.
+ * - --profile=mobile cannot be combined with ${option}.
  * - --pin-theme takes no other option.
  * - --themes takes default or all, such as --themes=all.
  * - --themes was given twice with different values.
@@ -35,8 +60,15 @@ export type ScreenshotArgs = {
  * - --ab compares two builds and records no baseline; leave out --update.
  * - leave out --styles, --ab compares styles already.
  * - --only cannot be combined with --update, which replaces all screenshots.
+ * - --windowing-parity cannot be combined with ${option}.
+ * - --force-windowing cannot be combined with ${option}.
  * A missing value includes an empty = value or a following option. --only and --themes with separate values
- * stay unknown. Repeating the same --themes value is allowed; --pin-theme takes no other option, even --themes=default.
+ * stay unknown. Repeating the same --themes value is allowed; --pin-theme takes no other option except
+ * --profile=desktop, even --themes=default.
+ * --expanded-filter selects the independent check, --review <dir> collects review artifacts and --record <dir>
+ * promotes approved artifacts offline. Both directory options accept = values. This mode rejects --only, --update,
+ * --styles, --pin-theme, mobile, windowing modes and all A/B options; review and record are exclusive. Record rejects --themes because
+ * its manifest supplies the exact reviewed theme set. The new property is absent from every ordinary parse result.
  */
 export function parseScreenshotArgs(argv: readonly string[]): ScreenshotArgs;
 

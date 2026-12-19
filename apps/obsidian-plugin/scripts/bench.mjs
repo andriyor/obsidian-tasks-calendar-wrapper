@@ -23,7 +23,8 @@
  * bench-results.mjs.
  *
  * `pnpm bench` builds the plugin, measures, and compares with fixtures/bench-vault.baseline.json; it fails when the
- * fastest run of a measurement got slower by more than 25 % and 50 ms, or a save without tasks reloads the timeline.
+ * fastest run got slower by more than 25 % and 50 ms (8 ms for scroll.p95FrameMs), or a save without tasks reloads
+ * the timeline.
  * `pnpm bench --update` records the new numbers as the baseline. `pnpm bench --scale 10` does the same in bench-vault-x10,
  * with fixtures/bench-vault-x10.baseline.json and 3 runs of each measurement. Numbers depend on the machine and the Obsidian version, which the baseline
  * records; compare on the same setup. Other work on the machine moves the medians a lot and the fastest runs little, so
@@ -34,12 +35,14 @@
  * machine was then. The ref is built in a temporary worktree. Each round measures each arm once, its build swapped in
  * between unloading and loading the plugin, with a warm-up load after each swap; which arm goes first changes from round
  * to round, in an order `--seed <n>` repeats. A round's value of a timing is the arm's fastest run, and bench-ab.mjs
- * judges the rounds as pairs, with the same 25 % and 50 ms floor and the same counts. It also measures the main
- * thread's CPU time of every step, which a busy machine moves far less than the clock. `--rounds <n>` (8 at scale 1, 6 at
- * scale 10), `--candidate <ref>` builds the candidate from a ref too, and `--report <file>` writes every number as JSON.
+ * judges the rounds as pairs, with the same 25 % and 50 ms floor (8 ms for scroll.p95FrameMs) and counts. It also measures
+ * each step's main-thread CPU time, which a busy machine moves far less than the clock. `--rounds <n>` (8 at scale 1,
+ * 6 at scale 10), `--candidate <ref>` builds the candidate from a ref too, and `--report <file>` writes every number as JSON.
  * The base must be the candidate's merge base unless `--any-base` explicitly allows a different one.
  * Both arms get this checkout's manifest.json, so a different version does not make one of them save its options while
  * it loads. scripts/bench-nightly.mjs runs this for labelled PRs at night.
+ * Scale 10 A/B waits after building and preparing the app for a 1-minute load average strictly below 6. It checks the
+ * same limit at completion, retaining the report on failure. These two checks do not establish whole-run quiet.
  *
  * `pnpm bench --profile [--ab <ref>]` records each scenario once per arm, outside timed rounds. Chrome timeline,
  * V8 CPU-profiler/GC and toplevel events split long tasks into core, react-dom, MarkdownRenderer, other script,
@@ -56,6 +59,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "fs";
 import os from "os";
 import path from "path";
 import { AB_RUNS, compareAb, parseBenchArgs } from "./bench-ab.mjs";
+import { waitForLoadBelow } from "./bench-host.mjs";
 import { measure } from "./bench-measure.mjs";
 import { prepareBenchBuilds, runProfile } from "./bench-profile-run.mjs";
 import {
@@ -100,11 +104,13 @@ const BURST_GAP_MS = 500;
 /** How long after Obsidian reports a save without tasks the timeline is watched for a reload. */
 const NO_RELOAD_WINDOW_MS = 3_000;
 /**
- * The plugin pushes its options to open views 200 ms after it loads (#203), which renders the timeline again. A load is
- * watched until it shows task rows, at least this long, and then until the timeline is quiet, so that render is seen and
- * counted apart from the first one.
+ * Up to phase 4 step 1, the options push 200 ms after loading (#203) rendered the timeline again; an A/B base may
+ * still do so. A load is watched until it shows task rows, at least this long, and then until the timeline is quiet,
+ * so any such render is seen and counted apart from the first one.
  */
 const LOAD_WATCH_MS = 2_000;
+/** Only the formal large-vault A/B has this environment gate; all waits precede measured actions. */
+const B10_LOAD_GATE = { limit: 6, timeoutMs: 10 * 60_000, pollMs: 5_000 };
 
 /**
  * The main thread's CPU time so far, in milliseconds: the renderer's task time counted in thread ticks, which needs
@@ -139,7 +145,16 @@ function toggleSetup(evaluate, notes) {
 	const settle = () => evaluate({ action: "settle", settleMs: LOAD_WATCH_MS, toggleTasks });
 	const reset = () => {
 		restore(prepared);
-		evaluate({ action: "settle", settleMs: LOAD_WATCH_MS, path, toggleTasks, toggleReady: true });
+		evaluate({ action: "reveal", taskPath: path, taskLine: lines[0] });
+		evaluate({
+			action: "settle",
+			settleMs: LOAD_WATCH_MS,
+			path,
+			taskPath: path,
+			taskLine: lines[0],
+			toggleTasks,
+			toggleReady: true,
+		});
 	};
 	return {
 		path,
@@ -181,7 +196,6 @@ function measureToggle(evaluate, timed, notes, scale, label, cpuSummary, cpuText
 		const idle = [];
 		for (let run = 0; run < TOGGLE_RUNS[scale]; run++) {
 			reset();
-			evaluate({ action: "reveal", taskPath: path, taskLine: lines[0] });
 			const step = timed({ action: "toggle", path, toggleTasks, toggleMode: "idle" });
 			check(() => assertToggleChanges(prepared, step.content, lines.slice(0, 1)));
 			idle.push(step);
@@ -346,7 +360,7 @@ function measureAll(
 			renderedMs: summary(loads.map((load) => load.renderedMs)),
 			blockedMs: summary(loads.map((load) => load.blockedMs)),
 			longestTaskMs: summary(loads.map((load) => load.longestMs)),
-			// Renders after the first one, such as the reload after the options push 200 ms after loading.
+			// Renders after the first one, including the 200 ms options push in builds up to phase 4 step 1.
 			laterRenders: counts(loads.map((load) => load.laterRenders)),
 			laterBlockedMs: summary(loads.map((load) => load.laterBlockedMs)),
 			// All of the load's work: the first render, and what the options push adds before or after it.
@@ -431,7 +445,7 @@ const restoreSteps = (cli, notes) =>
 /**
  * `pnpm bench --ab <ref>`: builds the base at the ref and the candidate at `--candidate <ref>` or from this checkout,
  * then measures them in turn, round by round, and judges the candidate against the base (bench-ab.mjs). Returns the
- * exit code: 1 when something got slower.
+ * exit code: 1 when something got slower or the B10 environment load gate failed.
  */
 function runAb(ab, scale) {
 	const { mergeBase, seed, order, vaultName, cli, notes, vaultPath, workDir, builds, identicalBuilds } =
@@ -445,12 +459,22 @@ function runAb(ab, scale) {
 		const plugin = installPlugin(vaultPath, quietSettings(), builds.candidate);
 		const fixture = fixtureWindow(cli, vaultName, plugin);
 		const restoreNotes = restoreSteps(cli, notes);
-		const { env, loadAverage, slots } = runAndUndo(() => {
+		const { env, loadAverage, environmentGate, slots } = runAndUndo(() => {
 			const prepared = fixture.prepare();
 			cli.cdp("Emulation.setDeviceMetricsOverride", VIEWPORT);
 			cli.cdp("Performance.enable", { timeDomain: "threadTicks" });
 			const env = environment(cli, prepared);
-			const loadBefore = os.loadavg()[0];
+			const admission =
+				scale === 10
+					? waitForLoadBelow({
+							...B10_LOAD_GATE,
+							readLoad: () => os.loadavg()[0],
+							now: Date.now,
+							pause: (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
+							log: console.log,
+						})
+					: null;
+			const loadBefore = admission ? admission.sample.loadAverage : os.loadavg()[0];
 			const slots = [];
 			order.forEach((arms, i) => {
 				for (const arm of arms) {
@@ -470,7 +494,22 @@ function runAb(ab, scale) {
 					slots.push({ round: i + 1, arm, results });
 				}
 			});
-			return { env, loadAverage: loadAverageSince(loadBefore), slots };
+			const completion = admission ? { loadAverage: os.loadavg()[0], atMs: Date.now() } : null;
+			const loadAverage = completion
+				? { before: loadBefore, after: completion.loadAverage, cores: os.cpus().length }
+				: loadAverageSince(loadBefore);
+			const environmentGate = admission
+				? {
+						scope: "admission-and-completion-only",
+						admission,
+						completion,
+						passed:
+							Number.isFinite(completion.loadAverage) &&
+							completion.loadAverage >= 0 &&
+							completion.loadAverage < admission.limit,
+					}
+				: null;
+			return { env, loadAverage, environmentGate, slots };
 		}, [
 			...restoreNotes,
 			["stop measuring the main thread", () => cli.cdp("Performance.disable")],
@@ -514,6 +553,7 @@ function runAb(ab, scale) {
 				identicalBuilds,
 				env,
 				loadAverage,
+				...(environmentGate ? { environmentGate } : {}),
 				settings: {
 					quietMs: QUIET_MS,
 					noReloadWindowMs: NO_RELOAD_WINDOW_MS,
@@ -537,7 +577,11 @@ function runAb(ab, scale) {
 				? `bench: ${verdict.slower} measurement(s) got slower than the base.`
 				: "bench: nothing got slower than the base.",
 		);
-		return verdict.slower ? 1 : 0;
+		if (environmentGate)
+			console[environmentGate.passed ? "log" : "error"](
+				`bench: environment load gate ${environmentGate.passed ? "PASS" : "FAIL"}: admission ${loadAverage.before}, completion ${loadAverage.after}, both must be < ${environmentGate.admission.limit}; endpoints only, not whole-run quiet. Complete samples and statistics are retained.`,
+			);
+		return verdict.slower || environmentGate?.passed === false ? 1 : 0;
 	} finally {
 		rmSync(workDir, { recursive: true, force: true });
 	}

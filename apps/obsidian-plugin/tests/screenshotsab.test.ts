@@ -191,7 +191,7 @@ test("an unknown argument is an error", () => {
 	] as const)
 		assert.throws(() => parseScreenshotArgs(args), {
 			name: "Error",
-			message: `unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --pin-theme, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.`,
+			message: `unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --profile=desktop|mobile, --pin-theme, --expanded-filter with --review <dir> or --record <dir>, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.`,
 		});
 	assert.deepEqual(parseScreenshotArgs([]), {
 		mode: "screenshots",
@@ -200,6 +200,74 @@ test("an unknown argument is an error", () => {
 		ab: null,
 		themes: "default",
 	});
+});
+
+test("--windowing-parity is standalone, accepts a report and never updates a baseline", () => {
+	const expected = {
+		mode: "windowing-parity",
+		update: false,
+		only: "",
+		ab: null,
+		themes: "default",
+		windowingReport: null,
+	};
+	assert.deepEqual(parseScreenshotArgs(["--windowing-parity"]), expected);
+	assert.deepEqual(parseScreenshotArgs(["--windowing-parity", "--profile=desktop", "--report=out.json"]), {
+		...expected,
+		windowingReport: "out.json",
+	});
+	for (const args of [
+		["--force-windowing"],
+		["--update"],
+		["--styles"],
+		["--pin-theme"],
+		["--only=top"],
+		["--themes=default"],
+		["--profile=mobile"],
+		["--ab=master"],
+		["--candidate=other"],
+		["--any-base"],
+	])
+		assert.throws(
+			() => parseScreenshotArgs(["--windowing-parity", ...args]),
+			/--windowing-parity cannot be combined/,
+		);
+	assert.throws(() => parseScreenshotArgs(["--windowing-parity", "--report="]), /--report needs a file/);
+});
+
+test("--force-windowing changes no desktop defaults except its explicit debug flag", () => {
+	assert.deepEqual(parseScreenshotArgs(["--force-windowing", "--only=light-"]), {
+		mode: "screenshots",
+		update: false,
+		only: "light-",
+		ab: null,
+		themes: "default",
+		forceWindowing: true,
+	});
+	assert.deepEqual(parseScreenshotArgs(["--profile=desktop", "--themes=all", "--force-windowing"]), {
+		mode: "screenshots",
+		update: false,
+		only: "",
+		ab: null,
+		themes: "all",
+		forceWindowing: true,
+	});
+	for (const args of [
+		["--update"],
+		["--styles"],
+		["--pin-theme"],
+		["--profile=mobile"],
+		["--ab=master"],
+		["--candidate=other"],
+		["--report=out.json"],
+		["--any-base"],
+	])
+		assert.throws(
+			() => parseScreenshotArgs(["--force-windowing", ...args]),
+			/--force-windowing cannot be combined/,
+		);
+	assert.equal(Object.prototype.hasOwnProperty.call(parseScreenshotArgs([]), "forceWindowing"), false);
+	assert.equal(Object.prototype.hasOwnProperty.call(parseScreenshotArgs([]), "windowingReport"), false);
 });
 
 test("--themes defaults to default and takes all", () => {
@@ -239,7 +307,7 @@ test("--themes rejects any other value", () => {
 	] as const)
 		assert.throws(() => parseScreenshotArgs(args), {
 			name: "Error",
-			message: `unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --pin-theme, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.`,
+			message: `unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --profile=desktop|mobile, --pin-theme, --expanded-filter with --review <dir> or --record <dir>, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.`,
 		});
 	for (const themes of [[], ["--themes=all"]])
 		assert.throws(() => parseScreenshotArgs([...themes, "--only=x", "--update"]), {
@@ -271,8 +339,95 @@ test("--pin-theme takes no other option", () => {
 	const unknown = ["--unknown"];
 	assert.throws(() => parseScreenshotArgs(["--pin-theme", "--update", ...unknown]), {
 		name: "Error",
-		message: `unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --pin-theme, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.`,
+		message: `unknown arguments ${JSON.stringify(unknown)}; use --update, --only=<text>, --styles, --themes=default|all, --profile=desktop|mobile, --pin-theme, --expanded-filter with --review <dir> or --record <dir>, or --ab <ref> with --candidate <ref>, --report <file> and --any-base.`,
 	});
+});
+
+test("expanded-filter uses an independent check/review/record mode without extending ordinary options", () => {
+	const defaults = { mode: "expanded-filter", update: false, only: "", ab: null, themes: "default" };
+	assert.deepEqual(parseScreenshotArgs(["--expanded-filter"]), {
+		...defaults,
+		expandedFilter: { action: "check", directory: null },
+	});
+	for (const option of ["review", "record"] as const) {
+		for (const args of [[`--${option}=reviewed files`], [`--${option}`, "reviewed files"]])
+			assert.deepEqual(parseScreenshotArgs(["--expanded-filter", ...args]), {
+				...defaults,
+				expandedFilter: { action: option, directory: "reviewed files" },
+			});
+	}
+	assert.deepEqual(parseScreenshotArgs(["--expanded-filter", "--themes=all", "--review=artifacts"]), {
+		...defaults,
+		themes: "all",
+		expandedFilter: { action: "review", directory: "artifacts" },
+	});
+	for (const args of [[], ["--styles"], ["--ab=master"], ["--profile=mobile"]])
+		assert.equal(Object.prototype.hasOwnProperty.call(parseScreenshotArgs(args), "expandedFilter"), false);
+});
+
+test("expanded-filter rejects baseline update, ordinary selection, mobile and strict A/B combinations", () => {
+	for (const args of [
+		["--update"],
+		["--styles"],
+		["--pin-theme"],
+		["--only="],
+		["--only=expanded-filter"],
+		["--profile=mobile"],
+		["--ab=master"],
+		["--candidate=head"],
+		["--report=out"],
+		["--any-base"],
+		["--review=out", "--record=out"],
+		["--record=out", "--themes=default"],
+	])
+		assert.throws(() => parseScreenshotArgs(["--expanded-filter", ...args]));
+	for (const option of ["review", "record"]) {
+		assert.throws(() => parseScreenshotArgs([`--${option}=out`]), /only go with --expanded-filter/);
+		for (const args of [[`--${option}`], [`--${option}=`], [`--${option}`, "--themes=all"]])
+			assert.throws(
+				() => parseScreenshotArgs(["--expanded-filter", ...args]),
+				new RegExp(`--${option} needs a directory`),
+			);
+	}
+	assert.throws(
+		() => parseScreenshotArgs(["--expanded-filter", "--update", "--unknown"]),
+		/unknown arguments \["--unknown"\]/,
+	);
+	assert.throws(
+		() => parseScreenshotArgs(["--ab=master", "--only=light-expanded-filter", "--expanded-filter"]),
+		/--expanded-filter cannot be combined with --only/,
+	);
+});
+
+test("windowing modes cannot consume expanded-filter review or offline record options", () => {
+	for (const windowing of ["--windowing-parity", "--force-windowing"]) {
+		for (const action of [[], ["--review=artifacts"], ["--record=artifacts"]]) {
+			const expanded = ["--expanded-filter", ...action];
+			for (const args of [
+				[windowing, ...expanded],
+				[...expanded, windowing],
+			])
+				assert.throws(
+					() => parseScreenshotArgs(args),
+					new RegExp(`${windowing} cannot be combined with --expanded-filter`),
+				);
+		}
+		for (const option of ["--review", "--record"]) {
+			for (const args of [
+				[windowing, `${option}=artifacts`],
+				[`${option}=artifacts`, windowing],
+				[windowing, option],
+			])
+				assert.throws(
+					() => parseScreenshotArgs(args),
+					new RegExp(`${windowing} cannot be combined with ${option}`),
+				);
+		}
+	}
+	assert.throws(
+		() => parseScreenshotArgs(["--expanded-filter", "--record=artifacts", "--windowing-parity", "--unknown"]),
+		/unknown arguments \["--unknown"\]/,
+	);
 });
 
 test("identical visible text, PNGs and styles report no differences and exit 0", () => {

@@ -12,6 +12,62 @@ test("the version in manifest.json has release notes", async () => {
 	assert.ok(note && note.items.length > 0, `add release notes for ${manifest.version} to utils/whatsnew.ts`);
 });
 
+test("the stable 0.4.0 entry is first and store updates or fresh installs show its cumulative notes", async () => {
+	const { notesSince } = await import("@tasks-calendar-wrapper/core");
+	const { RELEASE_NOTES } = await import("../utils/whatsnew");
+	assert.equal(RELEASE_NOTES[0].version, "0.4.0");
+	assert.ok(RELEASE_NOTES[0].items.length > 0);
+	assert.ok(RELEASE_NOTES[0].items.every((item) => item.trim().length > 0));
+	assert.equal(new Set(RELEASE_NOTES.map((note) => note.version)).size, RELEASE_NOTES.length);
+	assert.deepEqual(notesSince(RELEASE_NOTES, "0.3.7", "0.4.0"), [RELEASE_NOTES[0]]);
+	assert.deepEqual(notesSince(RELEASE_NOTES, "", "0.4.0"), [RELEASE_NOTES[0]]);
+});
+
+test("updates from every 0.4.0 beta show only the stable release's cumulative notes", async () => {
+	const { notesSince } = await import("@tasks-calendar-wrapper/core");
+	const { RELEASE_NOTES } = await import("../utils/whatsnew");
+	const stable = RELEASE_NOTES.find((note) => note.version === "0.4.0");
+	assert.ok(stable);
+	for (let beta = 1; beta <= 6; beta++) {
+		assert.deepEqual(notesSince(RELEASE_NOTES, `0.4.0-beta.${beta}`, "0.4.0"), [stable]);
+	}
+});
+
+test("an update to beta.6 or a beta fresh install still shows only its own notes", async () => {
+	const { notesSince } = await import("@tasks-calendar-wrapper/core");
+	const { RELEASE_NOTES } = await import("../utils/whatsnew");
+	const beta6 = RELEASE_NOTES.find((note) => note.version === "0.4.0-beta.6");
+	assert.ok(beta6);
+	assert.deepEqual(notesSince(RELEASE_NOTES, "0.4.0-beta.5", "0.4.0-beta.6"), [beta6]);
+	assert.deepEqual(notesSince(RELEASE_NOTES, "", "0.4.0-beta.6"), [beta6]);
+});
+
+test("an update to beta.5 still shows only its own notes after newer beta notes are prepared", async () => {
+	const { notesSince } = await import("@tasks-calendar-wrapper/core");
+	const { RELEASE_NOTES } = await import("../utils/whatsnew");
+	const beta5 = RELEASE_NOTES.find((note) => note.version === "0.4.0-beta.5");
+	assert.ok(beta5);
+	assert.deepEqual(notesSince(RELEASE_NOTES, "0.4.0-beta.4", "0.4.0-beta.5"), [beta5]);
+});
+
+test("an update to beta.4 still shows only its own notes after newer beta notes are prepared", async () => {
+	const { notesSince } = await import("@tasks-calendar-wrapper/core");
+	const { RELEASE_NOTES } = await import("../utils/whatsnew");
+	const beta4 = RELEASE_NOTES.find((note) => note.version === "0.4.0-beta.4");
+	assert.ok(beta4);
+	assert.deepEqual(notesSince(RELEASE_NOTES, "0.4.0-beta.3", "0.4.0-beta.4"), [beta4]);
+});
+
+test("the prepared beta notes do not appear for stable versions", async () => {
+	const { notesSince } = await import("@tasks-calendar-wrapper/core");
+	const { RELEASE_NOTES } = await import("../utils/whatsnew");
+	assert.deepEqual(
+		notesSince(RELEASE_NOTES, "0.3.6", "0.3.7").map((note) => note.version),
+		["0.3.7"],
+	);
+	assert.ok(notesSince(RELEASE_NOTES, "0.3.7", "0.4.0").every((note) => !note.version.includes("-beta.")));
+});
+
 test("the support links in the dialog match the fundingUrl in manifest.json", async () => {
 	const { readFileSync } = await import("node:fs");
 	const { SUPPORT_LINKS } = await import("../utils/whatsnew");

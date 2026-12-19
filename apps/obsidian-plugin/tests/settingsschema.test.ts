@@ -5,20 +5,28 @@ import "./setup";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { settingIssues, type SettingControl, type SettingSpec } from "@tasks-calendar-wrapper/core";
+import {
+	copy,
+	type CounterFilter,
+	migrateSortOption,
+	type NewDateStyle,
+	settingIssues,
+	type SettingControl,
+	type SettingSpec,
+	sortOptionLabels,
+} from "@tasks-calendar-wrapper/core";
 import type { TasksCalendarSettingTab } from "../src/settings";
 import { settingsSchema } from "../src/settings-schema";
 import { defaultUserOptions, type UserOption } from "../src/useroptions";
-import { TimelineView } from "../timeline/src/components/timelineview";
 import { FIXTURE_NAMES, readFixture, rowsOf, startPlugin, type Control, type Row } from "./settings-fixtures";
 import type { FakeElement } from "./stubs/obsidian";
 
-// The plugin's settings schema: one entry for each option. The settings tab is not drawn from it yet, so these tests
-// hold it to what the tab does, as step 4 recorded it in fixtures/settings/tab.
+// The plugin's settings schema: one entry for each option. The tab is generated from the schema. These tests hold
+// it to what step 4 recorded in fixtures/settings/tab.
 
 type Key = keyof UserOption;
 
-const specOf = (key: string): SettingSpec<Key> => {
+const specOf = (key: string): (typeof settingsSchema)[number] => {
 	const spec = settingsSchema.find((found) => found.key === key);
 	assert.ok(spec, `the schema has ${key}`);
 	return spec;
@@ -45,16 +53,23 @@ const CONTROL_OF_RECORDED: Readonly<Record<string, SettingControl>> = {
 
 /** The rows of tags, which the recording leaves out: their tags are added and deleted through dialogs. */
 const TAG_ROWS: Readonly<Record<string, Key>> = {
-	"Hide Tags": "hideTags",
-	"Task Include Filters": "taskIncludeTags",
-	"File Include Tags": "fileIncludeTags",
-	"Task Exclude Filters": "taskExcludeTags",
-	"File Exclude Tags": "fileExcludeTags",
+	"Hide tags": "hideTags",
+	"Task include filters": "taskIncludeTags",
+	"File include tags": "fileIncludeTags",
+	"Task exclude filters": "taskExcludeTags",
+	"File exclude tags": "fileExcludeTags",
 };
 
 /** The option each row of the tab sets: the one its control saves, or the tags it lists. */
 const keyOfRow = (row: string): Key | undefined =>
-	TAG_ROWS[row] ?? (Object.keys(recorded.find((change) => change.row === row)?.writes[0] ?? {})[0] as Key);
+	TAG_ROWS[row] ??
+	(
+		{ "Tasks files": "taskFiles", "Include paths": "includePaths", "Exclude paths": "excludePaths" } as Record<
+			string,
+			Key
+		>
+	)[row] ??
+	(Object.keys(recorded.find((change) => change.row === row)?.writes[0] ?? {})[0] as Key);
 
 test("the schema has one entry for each option, in the defaults' order", () => {
 	assert.deepEqual(
@@ -65,25 +80,30 @@ test("the schema has one entry for each option, in the defaults' order", () => {
 	assert.ok(Object.isFrozen(settingsSchema) && settingsSchema.every((spec) => Object.isFrozen(spec)));
 });
 
-test("openNoteInsteadOfInPlace defaults to false and is a taskItems toggle read on push", () => {
+test("openNoteInsteadOfInPlace defaults to false and is an advanced toggle read on push", () => {
 	assert.equal(defaultUserOptions.openNoteInsteadOfInPlace, false);
 	assert.deepEqual(specOf("openNoteInsteadOfInPlace"), {
 		key: "openNoteInsteadOfInPlace",
 		type: "boolean",
 		control: "toggle",
-		group: "taskItems",
+		copy: "openNoteInsteadOfInPlace",
+		group: "advanced",
 		redrawsTab: false,
 		readWhen: "push",
 	});
 });
 
-test("newDateStyle defaults to emoji and follows the open-note toggle as a taskItems dropdown read on push", () => {
+test("newDateStyle defaults to emoji and is grouped with new-task settings", () => {
 	assert.equal(defaultUserOptions.newDateStyle, "emoji");
 	assert.deepEqual(specOf("newDateStyle"), {
 		key: "newDateStyle",
 		type: "string",
 		control: "dropdown",
-		group: "taskItems",
+		copy: "newDateStyle",
+		options: { emoji: "emoji", dataview: "dataview" },
+		group: "newTasks",
+		section: "quickEntry",
+		order: 45,
 		redrawsTab: false,
 		readWhen: "push",
 	});
@@ -144,23 +164,81 @@ test("exactly the options typed into a box have a codec", () => {
 	for (const spec of settingsSchema) assert.equal(spec.codec !== undefined, typed.includes(spec.control), spec.key);
 });
 
-test("each control of the tab is the one the schema names, and draws the tab again exactly when it says", () => {
+test("every spec except control none has copy", () => {
+	for (const spec of settingsSchema) {
+		assert.equal(spec.copy !== undefined, spec.control !== "none", spec.key);
+		assert.equal(spec.options !== undefined, spec.control === "dropdown", spec.key);
+		if (spec.copy === undefined) continue;
+		assert.equal(spec.copy, spec.key, spec.key);
+		const texts = copy.settings[spec.copy];
+		assert.ok(texts, spec.key);
+		assert.equal(typeof texts.name, "string", spec.key);
+		assert.equal(typeof texts.desc, "string", spec.key);
+	}
+});
+
+test("every dropdown option value is a value of the codec or type", () => {
+	type DropdownValue = {
+		counterBehavior: UserOption["counterBehavior"];
+		entryPosition: UserOption["entryPosition"];
+		newDateStyle: NewDateStyle;
+		defaultFilters: CounterFilter;
+	};
+	const values = {
+		counterBehavior: ["Filter", "Focus"],
+		entryPosition: ["today", "top", "bottom"],
+		newDateStyle: ["emoji", "dataview"],
+		defaultFilters: ["", "todoFilter", "overdueFilter", "unplannedFilter"],
+		sort: Object.keys(sortOptionLabels),
+	} as const satisfies { [K in keyof DropdownValue]: readonly DropdownValue[K][] } & { sort: readonly string[] };
+	// The lists must cover their unions as well as contain only values of them.
+	const exhaustive: {
+		[K in keyof DropdownValue]: Exclude<DropdownValue[K], (typeof values)[K][number]> extends never ? true : false;
+	} = { counterBehavior: true, entryPosition: true, newDateStyle: true, defaultFilters: true };
+	void exhaustive;
+	const dropdowns = settingsSchema.filter((spec) => spec.control === "dropdown");
+	assert.deepEqual(dropdowns.map((spec) => spec.key).sort(), Object.keys(values).sort());
+	for (const [key, expected] of Object.entries(values)) {
+		const spec = specOf(key);
+		// The codec branch is vacuous today: no dropdown has a codec.
+		assert.equal(spec.codec, undefined, key);
+		assert.ok(spec.options && Object.isFrozen(spec.options), key);
+		assert.deepEqual(Object.keys(spec.options), expected, key);
+		assert.ok(spec.copy, key);
+		const texts = copy.settings[spec.copy];
+		assert.ok("options" in texts, key);
+		for (const option of Object.values(spec.options)) {
+			assert.ok(Object.prototype.hasOwnProperty.call(texts.options, option), `${key}: ${option}`);
+		}
+		assert.deepEqual(
+			[...new Set(Object.values(spec.options))].sort(),
+			Object.keys(texts.options).sort(),
+			`${key}: every option copy key is used`,
+		);
+	}
+	for (const value of values.sort) assert.equal(migrateSortOption(value), value, value);
+});
+
+test("each control of the tab is the one the schema names, and never draws the tab again", () => {
 	const seen = new Set<string>();
 	for (const change of recorded) {
 		assert.equal(change.writes.length, 1, change.row);
 		const [key] = Object.keys(change.writes[0]);
 		const spec = specOf(key);
 		assert.equal(spec.control, CONTROL_OF_RECORDED[change.type], key);
-		assert.equal(spec.redrawsTab, change.redrawn, key);
+		assert.equal(change.redrawn, false, key);
 		seen.add(key);
 	}
 	// Every option shown with one of these controls was recorded.
-	const recordable = settingsSchema.filter((spec) => Object.values(CONTROL_OF_RECORDED).includes(spec.control));
+	const chipPaths = ["includePaths", "excludePaths", "taskFiles"];
+	const recordable = settingsSchema.filter(
+		(spec) => Object.values(CONTROL_OF_RECORDED).includes(spec.control) && !chipPaths.includes(spec.key),
+	);
 	assert.deepEqual(
 		recordable.map((spec) => spec.key).filter((key) => !seen.has(key)),
 		[],
 	);
-	// Tags are added and deleted through dialogs, and each change draws the tab again, see settingstab.test.ts.
+	// Tags are added and deleted through dialogs, and each change redraws its row, see settingstab.test.ts.
 	for (const key of Object.values(TAG_ROWS))
 		assert.deepEqual([specOf(key).control, specOf(key).redrawsTab], ["tagList", true]);
 	assert.deepEqual([specOf("tagColorPalette").control, specOf("tagColorPalette").redrawsTab], ["tagPalette", true]);
@@ -187,10 +265,16 @@ test("the boxes of the tab show the codec's text of the options saved", async (t
 		for (const row of rows) {
 			const key = keyOfRow(row.name);
 			const codec = key && specOf(key).codec;
-			if (!key || !codec) continue;
+			if (!key || !codec || row.hidden || ["includePaths", "excludePaths", "taskFiles"].includes(key)) continue;
 			const control = row.controls.find((found) => "value" in found);
 			assert.ok(control && "value" in control, row.name);
-			assert.equal(control.value, codec.format(plugin.userOptions[key]), `${fixture}: ${row.name}`);
+			assert.equal(
+				control.value,
+				key === "hideStatusTasks"
+					? plugin.userOptions.hideStatusTasks.map((marker) => (marker === " " ? "[ ]" : marker)).join(",")
+					: codec.format(plugin.userOptions[key]),
+				`${fixture}: ${row.name}`,
+			);
 			shown += 1;
 		}
 	}
@@ -200,15 +284,17 @@ test("the boxes of the tab show the codec's text of the options saved", async (t
 test("a row shows only while the option the schema names for it is on", async (t) => {
 	t.mock.timers.enable({ apis: ["setTimeout"] });
 	const parents = [...new Set(settingsSchema.flatMap((spec) => (spec.shownWhen ? [spec.shownWhen] : [])))];
-	assert.deepEqual(parents.sort(), ["useExcludeTags", "useIncludeTags", "useQuickEntry", "useTags"]);
+	assert.deepEqual(parents.sort(), ["useCounters", "useExcludeTags", "useIncludeTags", "useQuickEntry", "useTags"]);
 	const allOn = Object.fromEntries(parents.map((parent) => [parent, true]));
 	const shownKeys = async (options: object) =>
-		(await drawnTab(JSON.stringify(options))).rows.flatMap((row) => keyOfRow(row.name) ?? []);
+		(await drawnTab(JSON.stringify(options))).rows
+			.filter((row) => !row.hidden)
+			.flatMap((row) => keyOfRow(row.name) ?? []);
 	const withAll = await shownKeys(allOn);
 	for (const parent of parents) {
 		const without = await shownKeys({ ...allOn, [parent]: false });
 		const hidden = withAll.filter((key) => !without.includes(key));
-		// The palette has no row of its own: its tags and buttons are in the row of Use Tags.
+		// The palette has no row of its own: its tags and buttons are in the row of Use tags.
 		const expected = settingsSchema
 			.filter((spec) => spec.shownWhen === parent && spec.control !== "tagPalette")
 			.map((spec) => spec.key);
@@ -216,7 +302,7 @@ test("a row shows only while the option the schema names for it is on", async (t
 	}
 	const paletteShown = async (useTags: boolean) =>
 		(await drawnTab(JSON.stringify({ useTags }))).rows
-			.find((row) => row.name === "Use Tags")
+			.find((row) => row.name === "Use tags")
 			?.controls.some(holdsTag);
 	assert.deepEqual([await paletteShown(true), await paletteShown(false)], [true, false]);
 	assert.equal(specOf("tagColorPalette").shownWhen, "useTags");
@@ -225,9 +311,10 @@ test("a row shows only while the option the schema names for it is on", async (t
 test("each row shows under the heading of its option's group", async (t) => {
 	t.mock.timers.enable({ apis: ["setTimeout"] });
 	const GROUP_OF_HEADING: Readonly<Record<string, string>> = {
-		Interface: "interface",
-		"Task items": "taskItems",
-		"Formats and filters": "formatsAndFilters",
+		Sources: "sources",
+		Display: "display",
+		"New tasks": "newTasks",
+		Advanced: "advanced",
 	};
 	const { rows } = await drawnTab(JSON.stringify({ useIncludeTags: true, useExcludeTags: true }));
 	let group: string | undefined;
@@ -247,7 +334,7 @@ test("each row shows under the heading of its option's group", async (t) => {
 		placed,
 		settingsSchema.filter((spec) => spec.control !== "none" && spec.control !== "tagPalette").length,
 	);
-	// The palette is in the row of Use Tags.
+	// The palette is in the row of Use tags.
 	assert.equal(specOf("tagColorPalette").group, specOf("useTags").group);
 });
 
@@ -255,37 +342,14 @@ test("the schema records the options read only when the plugin loads or a timeli
 	const readAt = (when: SettingSpec["readWhen"]) =>
 		settingsSchema.filter((spec) => spec.readWhen === when).map((spec) => spec.key);
 	// main.ts reads these in onload and when the layout is ready, see plugin.test.ts for opening on start and for what
-	// is new; TimelineView's constructor reads the next two, see the test below.
+	// is new; the timeline reads the next two when it opens, see timeline-instance.dom.test.ts.
 	assert.deepEqual(readAt("pluginLoad"), ["openViewOnStartup", "showWhatsNewOnUpdate", "lastSeenVersion"]);
 	assert.deepEqual(readAt("viewOpen"), ["defaultTodayFocus", "defaultFilters"]);
 	// Nothing in the plugin or its packages reads styles.
 	assert.deepEqual(readAt("never"), ["styles"]);
 });
 
-test("an open timeline keeps the filter and today focus it opened with, and takes other options when they change", async () => {
-	// A push changes the props while the user's filter and focus remain in state. The update hook only records
-	// changes to row order for the click guard.
-	assert.equal((TimelineView as { getDerivedStateFromProps?: unknown }).getDerivedStateFromProps, undefined);
-	const opened: UserOption = { ...defaultUserOptions, defaultFilters: "todoFilter", defaultTodayFocus: true };
-	const pushed: UserOption = { ...defaultUserOptions, useCounters: false };
-	const classOf = (view: TimelineView) => (view.render() as { props: { className: string } }).props.className;
-	const view = new TimelineView({ userOptions: opened, tasks: [] });
-	const atOpen = classOf(view);
-	assert.match(atOpen, /todoFilter/);
-	assert.match(atOpen, /todayFocus/);
-	(view as { props: object }).props = { userOptions: pushed, tasks: [] };
-	const beforeUpdate = view.state;
-	view.componentDidUpdate();
-	assert.equal(view.state, beforeUpdate);
-	const afterPush = classOf(view);
-	assert.match(afterPush, /todoFilter/, "the filter it opened with");
-	assert.match(afterPush, /todayFocus/, "the today focus it opened with");
-	assert.match(afterPush, /noCounters/, "an option read on every push");
-	const reopened = classOf(new TimelineView({ userOptions: pushed, tasks: [] }));
-	assert.doesNotMatch(reopened, /todoFilter|todayFocus/, "a timeline opened after the change");
-});
-
-/** Whether a control is a tag, or holds rows with one, as the palette's rows in the row of Use Tags. */
+/** Whether a control is a tag, or holds rows with one, as the palette's rows in the row of Use tags. */
 const holdsTag = (control: Control): boolean =>
 	control.type === "tag" ||
 	(control.type === "rows" && "rows" in control && control.rows.some((row) => row.controls.some(holdsTag)));

@@ -490,8 +490,8 @@ test("unloading the plugin drops the options waiting to reach the timelines, and
 	assert.deepEqual(
 		plugin.commands.map((command) => [command.id, command.name]),
 		[
-			["tasks-calendar-wrapper:open-tasks-timeline-view", "Tasks Calendar Wrapper: Open Tasks Timeline View"],
-			["tasks-calendar-wrapper:open-tasks-calendar-view", "Tasks Calendar Wrapper: Open Tasks Calendar View"],
+			["tasks-calendar-wrapper:open-tasks-timeline-view", "Tasks Calendar Wrapper: Open Tasks Timeline"],
+			["tasks-calendar-wrapper:open-tasks-calendar-view", "Tasks Calendar Wrapper: Open Tasks Calendar"],
 			["tasks-calendar-wrapper:show-whats-new", "Tasks Calendar Wrapper: Show what's new"],
 		],
 	);
@@ -667,7 +667,7 @@ async function wait(t: TestContext, ms: number): Promise<void> {
 const handlerCount = (events: object, name: string) =>
 	(events as { handlerCount(name: string): number }).handlerCount(name);
 
-/** The note handlers: the writer's four, the shared task index's four, and each open timeline's three. */
+/** The read/write handlers, including each timeline's change handlers and markdown-cache rename handler. */
 function noteHandlers(vault: FakeVault): number {
 	const { vault: files, metadataCache } = vault.app;
 	return (
@@ -678,29 +678,174 @@ function noteHandlers(vault: FakeVault): number {
 	);
 }
 
+for (const skip of [undefined, false, true]) {
+	test(`the real factory startup read policy is ${skip === undefined ? "skip by default" : `debug ${skip}`}`, async (t) => {
+		t.mock.timers.enable({ apis: ["setTimeout"] });
+		const { vault, plugin } = await startPlugin(readFixture("quiet.json"), { layoutReady: true });
+		t.after(() => plugin.unload());
+		assert.equal(plugin.debug.skipOpenReread, undefined);
+		if (skip !== undefined) plugin.debug.skipOpenReread = skip;
+		vault.write("Other.md", "- [ ] keep the other note");
+		const leaf = vault.app.workspace.addLeaf();
+		const factory = vault.app.viewRegistry.creatorOf(TIMELINE_VIEW);
+		assert.ok(factory);
+		const view = factory(leaf) as TasksTimelineView;
+		await settle();
+		const from = vault.reads.length;
+		vault.write("Inbox.md", "- [ ] marked between construction and opening");
+		leaf.view = view;
+		await (view as unknown as { open(): Promise<void> }).open();
+		await view.onReloadTasks();
+		const expected = skip === false ? ["Inbox.md", "Other.md"] : ["Inbox.md"];
+		assert.deepEqual(
+			vault.reads.slice(from).sort(),
+			expected,
+			"opening reads the marked note, unless explicitly forced to reread all",
+		);
+		const state = view as unknown as { store: { getSnapshot(): { tasks: readonly { sourceLine: string }[] } } };
+		assert.deepEqual(
+			state.store
+				.getSnapshot()
+				.tasks.map((task) => task.sourceLine)
+				.sort(),
+			["- [ ] keep the other note", "- [ ] marked between construction and opening"],
+		);
+		const beforeResolved = vault.reads.length;
+		vault.resolve();
+		await wait(t, 500);
+		assert.deepEqual(
+			vault.reads.slice(beforeResolved).sort(),
+			skip === false ? expected : [],
+			"first resolved keeps the same policy",
+		);
+	});
+}
+
+test("skipOpenReread is a dynamic, nonpersistent factory debug flag", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] });
+	const { vault, plugin } = await startPlugin(readFixture("quiet.json"), { layoutReady: true });
+	t.after(() => plugin.unload());
+	assert.equal(plugin.debug.skipOpenReread, undefined);
+	plugin.debug.skipOpenReread = false;
+	const leaf = vault.app.workspace.addLeaf();
+	const factory = vault.app.viewRegistry.creatorOf(TIMELINE_VIEW);
+	assert.ok(factory);
+	const view = factory(leaf) as TasksTimelineView;
+	await settle();
+	plugin.debug.skipOpenReread = true;
+	leaf.view = view;
+	const from = vault.reads.length;
+	await (view as unknown as { open(): Promise<void> }).open();
+	await view.onReloadTasks();
+	assert.deepEqual(vault.reads.slice(from), []);
+	plugin.debug.skipOpenReread = false;
+	vault.writeSilently("Inbox.md", "- [ ] reread after the debug flag is disabled");
+	vault.resolve();
+	await wait(t, 500);
+	assert.deepEqual(vault.reads.slice(from), ["Inbox.md"]);
+	await plugin.writeOptions({});
+	assert.equal(Object.prototype.hasOwnProperty.call(plugin.userOptions, "skipOpenReread"), false);
+	assert.equal(Object.prototype.hasOwnProperty.call(JSON.parse(plugin.dataJson ?? "null"), "skipOpenReread"), false);
+});
+
+for (const skip of [undefined, true]) {
+	test(`a factory view with ${skip === undefined ? "the default policy" : "debug skip"} falls back to full reads after plugin unload`, async (t) => {
+		t.mock.timers.enable({ apis: ["setTimeout"] });
+		const { vault, plugin } = await startPlugin(readFixture("quiet.json"), { layoutReady: true });
+		t.after(() => plugin.unload());
+		if (skip !== undefined) plugin.debug.skipOpenReread = skip;
+		const leaf = vault.app.workspace.addLeaf();
+		const factory = vault.app.viewRegistry.creatorOf(TIMELINE_VIEW);
+		assert.ok(factory);
+		const view = factory(leaf) as TasksTimelineView;
+		const opening = view as unknown as { open(): Promise<void>; close(): Promise<void> };
+		t.after(() => opening.close());
+		await settle();
+		plugin.unload();
+		await settle();
+		vault.writeSilently("Inbox.md", "- [ ] changed while the constructed view was unwatched");
+		leaf.view = view;
+		const from = vault.reads.length;
+		await opening.open();
+		await view.onReloadTasks();
+		assert.deepEqual(vault.reads.slice(from), ["Inbox.md"]);
+		vault.writeSilently("Inbox.md", "- [ ] changed again with no plugin watching");
+		await view.onReloadTasks();
+		assert.deepEqual(vault.reads.slice(from), ["Inbox.md", "Inbox.md"]);
+		const state = view as unknown as { store: { getSnapshot(): { tasks: readonly { sourceLine: string }[] } } };
+		assert.deepEqual(
+			state.store.getSnapshot().tasks.map((task) => task.sourceLine),
+			["- [ ] changed again with no plugin watching"],
+		);
+	});
+}
+
 test("the plugin's timelines share one task index, which stops watching when the plugin unloads", async (t) => {
 	t.mock.timers.enable({ apis: ["setTimeout"] });
 	const { vault, plugin } = await startPlugin(readFixture("quiet.json"), { layoutReady: true });
-	assert.equal(noteHandlers(vault), 4, "the writer watches before the first timeline opens an index");
-	await openTimeline(vault);
+	t.after(() => plugin.unload());
+	const assertWatching = (views: number, pluginLoaded = true) => {
+		const { vault: files, metadataCache, workspace } = vault.app;
+		// The writer watches once while loaded, and one index watches while any view has a reader.
+		const shared = Number(pluginLoaded) + Number(views > 0);
+		assert.deepEqual(
+			{
+				changed: handlerCount(metadataCache, "changed"),
+				deleted: handlerCount(metadataCache, "deleted"),
+				modify: handlerCount(files, "modify"),
+				rename: handlerCount(files, "rename"),
+				create: handlerCount(files, "create"),
+				delete: handlerCount(files, "delete"),
+				resolved: handlerCount(metadataCache, "resolved"),
+				windowOpen: handlerCount(workspace, "window-open"),
+			},
+			{
+				changed: shared + views,
+				deleted: shared + views,
+				modify: shared,
+				// Each view watches renames for its task list and its markdown cache.
+				rename: shared + 2 * views,
+				create: views,
+				delete: views,
+				resolved: views,
+				windowOpen: views,
+			},
+			`${views} open timelines, plugin ${pluginLoaded ? "loaded" : "unloaded"}`,
+		);
+	};
+	assertWatching(0);
 	await openTimeline(vault);
 	vault.resolve();
 	await wait(t, 10 * OPTIONS_DELAY_MS);
-	assert.equal(noteHandlers(vault), 4 + 4 + 3 + 3);
+	assertWatching(1);
+	await openTimeline(vault);
+	vault.resolve();
+	await wait(t, 10 * OPTIONS_DELAY_MS);
+	assertWatching(2);
 	const from = vault.reads.length;
 	vault.write("Inbox.md", "- [ ] call the plumber again");
 	await wait(t, 10 * OPTIONS_DELAY_MS);
 	assert.deepEqual(vault.reads.slice(from), ["Inbox.md"], "read once for both timelines");
+	await vault.app.workspace.getLeavesOfType(TIMELINE_VIEW)[0].detach();
+	assertWatching(1);
+	await vault.app.workspace.getLeavesOfType(TIMELINE_VIEW)[0].detach();
+	assertWatching(0);
+	// Reopening creates one shared index again, with no handlers retained from the closed views.
+	await openTimeline(vault);
+	await openTimeline(vault);
+	vault.resolve();
+	await wait(t, 10 * OPTIONS_DELAY_MS);
+	assertWatching(2);
 	// Unloading while a timeline's reload reads: the reload goes on, and nothing is watched any more.
 	const release = vault.holdReads();
 	vault.write("Inbox.md", "- [ ] call the plumber once more");
 	await wait(t, 10 * OPTIONS_DELAY_MS);
 	plugin.unload();
 	await settle();
-	assert.equal(noteHandlers(vault), 0);
+	assertWatching(0, false);
 	release();
 	await settle();
-	assert.equal(noteHandlers(vault), 0);
+	assertWatching(0, false);
 });
 
 test("changing Style for new dates reaches the plugin's writer without a reload", async (t) => {

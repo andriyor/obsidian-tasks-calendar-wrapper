@@ -3,10 +3,11 @@
  * their days, the day the entry panel sits on, and the counter filter. It does what the plugin's views (TimelineView,
  * YearView, DateView), its quick filter (ObsidianBridge.handleFilterEnable) and the Filter rules of styles.css did
  * before phase 1 step 8; those rules hid the tasks, days and year headers without the counter's statuses. Focus on
- * today and the Focus counter behaviour stay in the stylesheet: they hide or highlight, and change no data.
+ * today is applied by focusToday; only the Focus counter behaviour stays in the stylesheet, highlighting without
+ * changing data.
  */
 import {
-	betweenDaysExclusive,
+	betweenDaysInclusive,
 	dayKey,
 	inDisplayOrder,
 	parseLooseDate,
@@ -46,7 +47,7 @@ export interface ArrangeSettings {
 /** The active counter, as the "Activate Filter On Load" setting saves it, or "" for none. */
 export type CounterFilter = "" | "todoFilter" | "overdueFilter" | "unplannedFilter";
 
-/** The quick entry panel's filter. A range needs both of its days, which are left out of it, read as moment(day) reads them. */
+/** The quick entry panel's filter. A range needs both of its days, both included, read as moment(day) reads them. */
 export interface QuickFilter {
 	readonly from?: DayKey;
 	readonly to?: DayKey;
@@ -182,7 +183,7 @@ function quickFiltered(shown: readonly ResolvedTask[], quick: QuickFilter | unde
 		// The days come from date inputs. One moment cannot read matched no task, which the view shows as it is.
 		tasks =
 			from && to
-				? tasks.filter((r) => datesOf(r, env.now).some((date) => betweenDaysExclusive(date, from, to)))
+				? tasks.filter((r) => datesOf(r, env.now).some((date) => betweenDaysInclusive(date, from, to)))
 				: [];
 	}
 	if (quick.priorities.length !== 0) tasks = tasks.filter((r) => quick.priorities.includes(r.task.priority));
@@ -280,6 +281,26 @@ export function arrange(resolved: Resolved, view: ViewState, env: QueryEnv): Que
 		tasks: Object.freeze(tasks),
 		counts: Object.freeze(countsOf(tasks)),
 		years: Object.freeze(years.map(yearGroup)),
+	});
+}
+
+/** Keeps the entry panel and today's rows, without year headers or changing the counts. */
+export function focusToday(result: QueryResult): QueryResult {
+	return Object.freeze({
+		...result,
+		years: Object.freeze(
+			result.years.map((year) =>
+				Object.freeze({
+					...year,
+					showHeader: false,
+					days: Object.freeze(
+						year.days
+							.filter((day) => day.isToday || day.isEntry)
+							.map((day) => (day.isToday ? day : Object.freeze({ ...day, tasks: Object.freeze([]) }))),
+					),
+				}),
+			),
+		),
 	});
 }
 

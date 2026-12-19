@@ -6,6 +6,20 @@ import moment from "moment";
 
 export { moment };
 
+/** The public helper returns inline and frontmatter tags with their # prefix. */
+export function getAllTags(cache: { tags?: { tag: string }[]; frontmatter?: { tags?: string | string[] } }): string[] {
+	const frontmatter = cache.frontmatter?.tags;
+	const tags = Array.isArray(frontmatter)
+		? frontmatter
+		: typeof frontmatter === "string"
+			? frontmatter.split(/[\s,]+/)
+			: [];
+	return [
+		...(cache.tags ?? []).map(({ tag }) => tag),
+		...tags.filter(Boolean).map((tag) => (tag.startsWith("#") ? tag : `#${tag}`)),
+	];
+}
+
 /** Tests can change the current Obsidian device flags and restore them afterwards. */
 export const Platform = { isMobile: false, isDesktop: true, isPhone: false, isTablet: false };
 
@@ -182,11 +196,15 @@ export class FakeElement {
 	text = "";
 	value = "";
 	readOnly = false;
+	hidden = false;
 	isConnected = true;
 	cls: string;
 	children: (FakeElement | ButtonComponent)[] = [];
 	focused = false;
-	readonly attr: Readonly<Record<string, string | number | boolean | null>>;
+	tabIndex = 0;
+	readonly style: Record<string, string> = {};
+	private parent?: FakeElement;
+	readonly attr: Record<string, string | number | boolean | null>;
 	private readonly listeners = new Map<string, ((event: Event) => unknown)[]>();
 
 	constructor(
@@ -218,6 +236,28 @@ export class FakeElement {
 		this.listeners.set(name, [...(this.listeners.get(name) ?? []), listener]);
 	}
 
+	removeEventListener(name: string, listener: (event: Event) => unknown): void {
+		this.listeners.set(
+			name,
+			(this.listeners.get(name) ?? []).filter((found) => found !== listener),
+		);
+	}
+
+	setAttribute(name: string, value: string): void {
+		this.attr[name] = value;
+	}
+	getAttribute(name: string): string | number | boolean | null {
+		return this.attr[name] ?? null;
+	}
+	removeAttribute(name: string): void {
+		delete this.attr[name];
+	}
+	scrollIntoView(): void {}
+	remove(): void {
+		if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
+		this.parent = undefined;
+	}
+
 	dispatchEvent(event: Event): boolean {
 		for (const listener of this.listeners.get(event.type) ?? []) listener(event);
 		return !event.defaultPrevented;
@@ -232,7 +272,7 @@ export class FakeElement {
 	}
 
 	addClass(cls: string): void {
-		this.cls = this.cls ? `${this.cls} ${cls}` : cls;
+		this.cls = [...new Set([...this.cls.split(/\s+/), cls].filter(Boolean))].join(" ");
 	}
 
 	setText(text: string): void {
@@ -246,6 +286,8 @@ export class FakeElement {
 	}
 
 	appendChild<T extends FakeElement>(child: T): T {
+		child.remove();
+		child.parent = this;
 		this.children = [...this.children, child];
 		return child;
 	}
@@ -260,6 +302,10 @@ export class FakeElement {
 
 	createDiv(info?: FakeElementInfo): FakeElement {
 		return this.createEl("div", info);
+	}
+
+	createSpan(info?: FakeElementInfo): FakeElement {
+		return this.createEl("span", info);
 	}
 }
 
@@ -441,6 +487,9 @@ export class SettingControl {
 
 /** As Obsidian's ToggleComponent: setting another value calls the change handler. */
 export class ToggleComponent extends SettingControl {
+	get toggleEl(): ControlElement {
+		return this.el;
+	}
 	constructor(containerEl: FakeElement) {
 		super(containerEl, "toggle", false);
 	}
@@ -455,13 +504,24 @@ export class ToggleComponent extends SettingControl {
 
 /** As Obsidian's text inputs: a value that is not a string is ignored, and the input stays as it was. */
 export class TextComponent extends SettingControl {
+	get inputEl(): ControlElement {
+		return this.el;
+	}
 	constructor(containerEl: FakeElement, type = "text") {
 		super(containerEl, type, "");
 	}
 
 	setValue(value: unknown): this {
-		if (typeof value === "string") this.value = value;
+		if (typeof value === "string") {
+			this.value = value;
+			this.el.value = value;
+		}
 		return this;
+	}
+
+	change(value: unknown): unknown {
+		if (typeof value === "string") this.el.value = value;
+		return super.change(value);
 	}
 }
 
@@ -479,6 +539,9 @@ export class MomentFormatComponent extends TextComponent {
 
 /** As a select element: a value none of the options has selects nothing, and the dropdown shows "". */
 export class DropdownComponent extends SettingControl {
+	get selectEl(): ControlElement {
+		return this.el;
+	}
 	options: Readonly<Record<string, string>> = {};
 
 	constructor(containerEl: FakeElement) {
@@ -513,6 +576,7 @@ export class ExtraButtonComponent {
 	readonly el: ControlElement;
 	icon = "lucide-settings";
 	tooltip = "";
+	disabled = false;
 	private clickHandler?: () => unknown;
 
 	constructor(containerEl: FakeElement) {
@@ -529,6 +593,11 @@ export class ExtraButtonComponent {
 		return this;
 	}
 
+	setDisabled(disabled: boolean): this {
+		this.disabled = disabled;
+		return this;
+	}
+
 	onClick(handler: () => unknown): this {
 		this.clickHandler = handler;
 		return this;
@@ -536,7 +605,7 @@ export class ExtraButtonComponent {
 
 	/** Not in Obsidian: presses the button. Returns what the handler returns. */
 	click(): unknown {
-		return this.clickHandler?.();
+		return this.disabled ? undefined : this.clickHandler?.();
 	}
 }
 
@@ -653,10 +722,13 @@ export class PluginSettingTab {
 const escapeHtml = (text: string) =>
 	text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** Writes the markdown as escaped text where Obsidian would render it, so a test reads the row's own text. */
+/** Writes escaped markdown on plain objects and DOM elements, so a test reads the row's own text. */
 export const MarkdownRenderer = {
 	renderMarkdown(markdown: string, el: { firstElementChild: unknown }): Promise<void> {
-		el.firstElementChild = { innerHTML: escapeHtml(markdown) };
+		Object.defineProperty(el, "firstElementChild", {
+			value: { innerHTML: escapeHtml(markdown) },
+			configurable: true,
+		});
 		return Promise.resolve();
 	},
 };
@@ -721,17 +793,19 @@ export class Events {
 }
 
 /**
- * As Obsidian's Component: what is registered while it is loaded is undone, last first, when it unloads, and then
- * onunload runs. registerEvent registers taking the handler off again.
+ * As Obsidian's Component: loading runs onload then loads its children; unloading removes and unloads children,
+ * last first, then registered cleanups, then onunload. registerEvent registers taking the handler off again.
  */
 export class Component {
 	protected loaded = false;
+	private children: Component[] = [];
 	private cleanups: (() => unknown)[] = [];
 
 	load(): void | Promise<void> {
 		if (this.loaded) return;
 		this.loaded = true;
 		void this.onload();
+		for (const child of this.children) void child.load();
 	}
 
 	onload(): void | Promise<void> {}
@@ -739,6 +813,10 @@ export class Component {
 	unload(): void {
 		if (!this.loaded) return;
 		this.loaded = false;
+		for (let child = this.children.at(-1); child; child = this.children.at(-1)) {
+			this.children = this.children.slice(0, -1);
+			child.unload();
+		}
 		const cleanups = this.cleanups;
 		this.cleanups = [];
 		for (const cleanup of [...cleanups].reverse()) cleanup();
@@ -746,6 +824,18 @@ export class Component {
 	}
 
 	onunload(): void {}
+
+	addChild<T extends Component>(component: T): T {
+		this.children = [...this.children, component];
+		if (this.loaded) void component.load();
+		return component;
+	}
+
+	removeChild<T extends Component>(component: T): T {
+		this.children = this.children.filter((child) => child !== component);
+		component.unload();
+		return component;
+	}
 
 	register(cleanup: () => unknown): void {
 		this.cleanups = [...this.cleanups, cleanup];
@@ -756,9 +846,51 @@ export class Component {
 	}
 }
 
-/** Obsidian's `empty()` on the elements of a view. */
+/** The view's DOM elements: attributes, child/parent links and public empty, clone and replace operations. */
 class ViewElement {
-	empty(): void {}
+	children: ViewElement[] = [];
+	parentElement: ViewElement | null = null;
+	textContent = "";
+	private readonly attributes = new Map<string, string>();
+
+	constructor(cls: string, children: ViewElement[] = []) {
+		this.setAttribute("class", cls);
+		this.children = children;
+		for (const child of children) child.parentElement = this;
+	}
+
+	getAttribute(name: string): string | null {
+		return this.attributes.get(name) ?? null;
+	}
+
+	setAttribute(name: string, value: string): void {
+		this.attributes.set(name, value);
+	}
+
+	empty(): void {
+		this.textContent = "";
+		for (const child of this.children) child.parentElement = null;
+		this.children = [];
+	}
+
+	cloneNode(deep = false): ViewElement {
+		const clone = new ViewElement("");
+		for (const [name, value] of this.attributes) clone.setAttribute(name, value);
+		if (deep) {
+			clone.textContent = this.textContent;
+			clone.children = this.children.map((child) => child.cloneNode(true));
+			for (const child of clone.children) child.parentElement = clone;
+		}
+		return clone;
+	}
+
+	replaceWith(replacement: ViewElement): void {
+		const parent = this.parentElement;
+		if (!parent) return;
+		parent.children = parent.children.map((child) => (child === this ? replacement : child));
+		replacement.parentElement = parent;
+		this.parentElement = null;
+	}
 }
 
 /**
@@ -769,7 +901,19 @@ class ViewElement {
 export class ItemView extends Component {
 	readonly app: unknown;
 	/** The view's header and its content, as Obsidian builds them. */
-	readonly containerEl = { children: [new ViewElement(), new ViewElement()] };
+	readonly containerEl = new ViewElement("workspace-leaf-content", [
+		new ViewElement("view-header"),
+		new ViewElement("view-content"),
+	]);
+
+	/** Public and writable, also when a DOM test supplies the host-created children. */
+	get contentEl(): ViewElement {
+		return this.containerEl.children[1];
+	}
+
+	set contentEl(element: ViewElement) {
+		this.containerEl.children[1] = element;
+	}
 
 	constructor(public leaf: { app?: unknown }) {
 		super();
@@ -785,6 +929,13 @@ export class ItemView extends Component {
 		this.unload();
 		await this.onClose();
 	}
+
+	/** Obsidian's View defaults: no saved state and no restore work. */
+	getState(): Record<string, unknown> {
+		return {};
+	}
+
+	async setState(_state: unknown, _result: unknown): Promise<void> {}
 
 	async onOpen(): Promise<void> {}
 

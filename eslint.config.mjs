@@ -128,6 +128,28 @@ export default tseslint.config(
 							message:
 								"Obsidian's moment already has its locales; importing one from the npm package bundles a second moment.",
 						},
+						{
+							group: ["@tasks-calendar-wrapper/ui/*", "**/packages/ui/**"],
+							message:
+								"The plugin imports ui only through its public entry, @tasks-calendar-wrapper/ui; export what it needs from packages/ui/src/index.ts.",
+						},
+					],
+				},
+			],
+		},
+	},
+	{
+		files: ["apps/obsidian-plugin/tests/**/*.{ts,tsx}"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: ["@tasks-calendar-wrapper/ui/*", "**/packages/ui/**"],
+							message:
+								"The plugin imports ui only through its public entry, @tasks-calendar-wrapper/ui; export what it needs from packages/ui/src/index.ts.",
+						},
 					],
 				},
 			],
@@ -166,6 +188,57 @@ export default tseslint.config(
 								"Shared packages must not reach into the plugin; the dependency only goes the other way.",
 						},
 					],
+				},
+			],
+		},
+	},
+	{
+		// ui holds React components and hooks; it depends only on react and core (see the restructuring plan).
+		files: ["packages/ui/**/*.{ts,tsx}"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					paths: [
+						{
+							name: "obsidian",
+							message:
+								"ui must not depend on Obsidian; the plugin passes what it needs in through UiHost.",
+						},
+						{
+							name: "moment",
+							message:
+								"ui sees dates as core's DateValue and MomentFactory and gets moment through UiHost; it has no moment of its own.",
+						},
+						{ name: "underscore", message: "ui compares with its own code or core's." },
+						{
+							name: "@tasks-calendar-wrapper/obsidian-plugin",
+							message: "The dependency only goes from the plugin to ui.",
+						},
+					],
+					patterns: [
+						{
+							group: ["moment/*"],
+							message:
+								"ui sees dates as core's DateValue and MomentFactory and gets moment through UiHost; it has no moment of its own.",
+						},
+						{ group: ["underscore/*"], message: "ui compares with its own code or core's." },
+						{
+							group: ["**/apps/**", "**/obsidian-plugin/**"],
+							message: "ui must not reach into the plugin; the dependency only goes the other way.",
+						},
+					],
+				},
+			],
+			"no-restricted-globals": [
+				"error",
+				{
+					name: "createEl",
+					message: "Obsidian's DOM helpers do not exist outside Obsidian; render with React, or ask UiHost.",
+				},
+				{
+					name: "createDiv",
+					message: "Obsidian's DOM helpers do not exist outside Obsidian; render with React, or ask UiHost.",
 				},
 			],
 		},

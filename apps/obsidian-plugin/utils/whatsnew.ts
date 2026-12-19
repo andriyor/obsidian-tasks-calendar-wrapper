@@ -15,6 +15,61 @@ export interface SupportLink {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
 	{
+		version: "0.4.0",
+		items: [
+			"This version needs Obsidian 1.11.4 or later. The rebuilt plugin also supports older desktop installers and iOS 15 and 16.",
+			'Complete or reopen tasks directly from the timeline, with Undo and Open note. Tasks 7.2.0 or later handles recurring tasks; an older Tasks opens the note instead. Without Tasks, in-place completion supports non-recurring tasks. Turn on "Open the note instead of changing tasks in place" to keep the earlier behavior.',
+			"The edit button opens Tasks' task editor over the timeline, with Undo after saving. This needs Tasks 7.21.0 or later; with an older Tasks, the button opens the task's note.",
+			"Change or remove a task's due, scheduled or start date from its date badge or context menu. Choose Emoji or Dataview fields for newly added dates; existing task fields keep their format.",
+			"Focus quick entry to reveal its note, due date and priority options. Choose Today, Tomorrow, a custom date or No date. Drafts and options survive filter changes, and newer edits are kept while an earlier task is being saved.",
+			"Date, tag and priority filters sit below the status cards and above quick entry. Match any of several selected tags, filter by all six priority levels, and use date ranges independently of Focus on today. Counter behavior can filter tasks or highlight them while keeping the rest visible.",
+			"Each open timeline keeps its own counter, Focus on today and quick filters. Reopening a timeline in the same plugin session restores its counter and Focus on today; quick filters are cleared.",
+			"Settings have section shortcuts and contextual options, searchable file and folder chips, inline tag suggestions, batch paste and aligned status presets. Invalid tag drafts stay editable, duplicate palette names cannot overwrite another color, and invalid saved values offer Reset to default.",
+			"The read-only display preview uses the timeline's actual task row and follows date, checkbox, detail and tag color settings. Settings show saving feedback and Retry while preserving focus and newer drafts.",
+			"Live settings update timelines after a short typing pause. Changes from Sync or other tools also take effect without reopening the timeline. New options include Newest First, excluding notes by property values, and controlling whether undated done tasks are forwarded to today while Forward Tasks From Past is on.",
+			"Large timelines read changed notes, redraw changed rows and render nearby tasks as you scroll. With Focus on today, dates outside the focused view are no longer kept as hidden page elements; custom CSS that depends on those elements may need updating.",
+			"Use Tab to reach controls, arrow keys and Home/End to move between tasks, Enter to open a note, Space to activate the status control, and Shift+F10 for the date menu. Mobile controls have larger touch targets, and entry and menu transitions follow reduced-motion settings.",
+			"Dates and quick-entry date words work with languages such as Arabic and Persian. Week and time-zone changes update weekly daily notes at once, and additional Tasks date emoji are recognized.",
+			"Task changes preserve concurrent note edits and write nothing when a task cannot be changed safely. If another edit or sync changes a task back shortly after saving, a notice offers to redo the change. Failed quick-entry saves keep the draft, missing notes use an Obsidian confirmation dialog, and opening a task preserves an existing note's view mode; Cmd/Ctrl-click opens a new tab.",
+		],
+	},
+	{
+		version: "0.4.0-beta.6",
+		items: [
+			"Settings add section shortcuts, smaller option groups and contextual controls. Navigation scrolls with the page instead of covering the settings below it.",
+			"Add files and folders as removable chips, with vault search suggestions or a path you enter yourself. Paste several comma-separated or newline-separated paths at once.",
+			"Add tags inline with vault suggestions or paste several at once. Invalid tag drafts stay in the editor, and renaming a tag color cannot overwrite another tag's color.",
+			"Use aligned To-do, Done and Cancelled presets when choosing which task statuses to hide, or keep your own checkbox markers.",
+			"Open the display preview to see the same task appearance as the timeline, including date formatting, checkbox style, visible details and tag colors. The sample is read-only and creates no note.",
+			"Settings show saving and saved feedback, with Retry if a save fails. Saving keeps the focused input and preserves newer drafts while earlier changes are being saved.",
+		],
+	},
+	{
+		version: "0.4.0-beta.5",
+		items: [
+			"Date, tag and priority filters now sit above quick entry, under the status cards. Date ranges can be used independently of Focus on today.",
+			"Focus quick entry to see its note, due date and priority options. Moving outside the entry area hides them.",
+			"Choose Today, Tomorrow or a custom due date for a new task, or use No date to remove a due date already in its text. New date and priority values follow your Emoji or Dataview setting.",
+			"Draft text and options survive filter changes. Adding a task keeps your filters, and edits made while an earlier task is being saved are kept.",
+			"Filter by several tags at once: tasks matching any selected tag are shown. Suggestions keep earlier tags and replace only the tag at the cursor.",
+			"The priority menu marks selected levels, stays within the pane and can be closed with Escape.",
+			"Quick entry options and the priority menu open and close smoothly, following your device's setting to reduce motion.",
+		],
+	},
+	{
+		version: "0.4.0-beta.4",
+		items: [
+			"Settings are grouped into Sources, Display, New tasks and Advanced. Live settings update open timelines after a short typing pause; settings used only when opening a timeline or starting Obsidian say so.",
+			"Saved settings with a value of the wrong type show an explanation and a Reset to default button beside the setting. Invalid and duplicate tags are reported inline.",
+			"Use Tab to reach timeline controls, Up/Down and Home/End to move between tasks, Enter to open a task's note, and Space to activate its status control. Shift+F10 opens the date menu when in-place editing is enabled. Keys inside inputs and task controls keep that control's usual behavior.",
+			"On mobile, built-in styles give task controls, badges and quick entry larger touch targets. Hover effects are limited to devices that support hovering.",
+			"Each open timeline keeps its own counter, Focus on today and quick filter. Closing and reopening a timeline during the same plugin session restores its counter and Focus on today; quick filters are cleared.",
+			"With Focus on today, dates outside the focused view are no longer kept as hidden page elements. Custom CSS that depends on those elements may need updating.",
+			"Large timelines render nearby rows as you scroll instead of keeping every task row on the page.",
+			"The quick priority filter now matches all six priority levels. None includes tasks without a priority and Dataview none. Date ranges include both the From and To days.",
+		],
+	},
+	{
 		version: "0.4.0-beta.3",
 		items: [
 			'The timeline now writes to your notes. Clicking a task\'s checkbox completes it, or marks it not done, right in the note without opening it, and every open timeline shows the change at once. Each change shows a notice with "Undo", which puts the note back exactly as it was, and "Open note". To get the old behaviour back, turn on "Open the note instead of changing tasks in place".',
