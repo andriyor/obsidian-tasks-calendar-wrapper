@@ -1433,3 +1433,202 @@ body.is-mobile .tasks-calendar-wrapper-settings input {
 	border: 0;
 	pointer-events: none;
 }
+
+/* Month calendar view */
+/* The calendar's tokens. The hover card is portalled to the body, so it defines them too. */
+.tcw-calendar,
+.tcw-calendar-card {
+	--tcw-color-muted: initial;
+	--tcw-color-faint: initial;
+	--tcw-color-border: initial;
+	--tcw-action-bg: initial;
+	--tcw-action-fg: initial;
+	--tcw-calendar-bg: initial;
+	--tcw-calendar-bg-other: initial;
+	--tcw-calendar-overdue: initial;
+	--tcw-calendar-font-title: initial;
+	--tcw-calendar-font-card: initial;
+	--tcw-calendar-font-small: initial;
+	--tcw-calendar-radius-card: initial;
+	--tcw-calendar-shadow: initial;
+	--tcw-calendar-layer: initial;
+	--tcw-calendar-line: 1px;
+	--tcw-calendar-space-1: 2px;
+	--tcw-calendar-space-2: 4px;
+	--tcw-calendar-space-3: 6px;
+	--tcw-calendar-space-4: 8px;
+	--tcw-calendar-space-5: 10px;
+	--tcw-calendar-day-min-height: 90px;
+	--tcw-calendar-radius-pill: 999px;
+	--tcw-calendar-card-width: 320px;
+	--tcw-calendar-card-left: auto;
+	--tcw-calendar-card-right: auto;
+	--tcw-calendar-card-top: auto;
+	--tcw-calendar-card-bottom: auto;
+}
+
+.tcw-calendar {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
+.tcw-calendar-header {
+	display: flex;
+	align-items: center;
+	gap: var(--tcw-calendar-space-3);
+	margin-bottom: var(--tcw-calendar-space-4);
+}
+
+.tcw-calendar-title {
+	font-size: var(--tcw-calendar-font-title, var(--font-ui-large));
+	font-weight: 600;
+	margin-left: var(--tcw-calendar-space-4);
+}
+
+.tcw-calendar-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--tcw-calendar-space-2);
+	margin-left: auto;
+}
+
+.tcw-calendar-tag {
+	border: var(--tcw-calendar-line) solid var(--tag-color);
+	color: var(--tag-color);
+	background: transparent;
+	border-radius: var(--tcw-calendar-radius-pill);
+	padding: 0 var(--tcw-calendar-space-4);
+	font-size: var(--tcw-calendar-font-small, var(--font-ui-smaller));
+}
+
+.tcw-calendar-tag[aria-pressed="true"] {
+	background: var(--tag-color);
+	color: var(--tcw-action-fg, var(--text-on-accent));
+}
+
+.tcw-calendar-grid {
+	flex: 1;
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	/* The weekday row only as tall as its text, the week rows share the rest. */
+	grid-template-rows: auto;
+	grid-auto-rows: minmax(var(--tcw-calendar-day-min-height), 1fr);
+	gap: var(--tcw-calendar-line);
+	background: var(--tcw-color-border, var(--background-modifier-border));
+	border: var(--tcw-calendar-line) solid var(--tcw-color-border, var(--background-modifier-border));
+}
+
+.tcw-calendar-weekday {
+	background: var(--tcw-calendar-bg-other, var(--background-secondary));
+	color: var(--tcw-color-muted, var(--text-muted));
+	font-size: var(--tcw-calendar-font-small, var(--font-ui-smaller));
+	text-align: center;
+	padding: var(--tcw-calendar-space-1) 0;
+}
+
+.tcw-calendar-day {
+	background: var(--tcw-calendar-bg, var(--background-primary));
+	padding: var(--tcw-calendar-space-1) var(--tcw-calendar-space-2);
+	overflow-y: auto;
+	min-width: 0;
+	cursor: pointer;
+}
+
+.tcw-calendar-day.other-month {
+	background: var(--tcw-calendar-bg-other, var(--background-secondary));
+	color: var(--tcw-color-faint, var(--text-faint));
+}
+
+.tcw-calendar-day.today .tcw-calendar-date {
+	color: var(--tcw-action-fg, var(--text-on-accent));
+	background: var(--tcw-action-bg, var(--interactive-accent));
+	border-radius: 50%;
+}
+
+.tcw-calendar-date {
+	display: inline-block;
+	min-width: 1.6em;
+	text-align: center;
+	font-size: var(--tcw-calendar-font-small, var(--font-ui-smaller));
+}
+
+.tcw-calendar-task {
+	display: flex;
+	align-items: center;
+	gap: var(--tcw-calendar-space-2);
+	font-size: var(--tcw-calendar-font-small, var(--font-ui-smaller));
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+.tcw-calendar-task > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+
+.tcw-calendar-task > input {
+	margin: 0;
+	flex-shrink: 0;
+}
+
+.tcw-calendar-task.done > span,
+.tcw-calendar-task.cancelled > span {
+	color: var(--tcw-color-muted, var(--text-muted));
+}
+
+.tcw-calendar-task.cancelled > span {
+	text-decoration: line-through;
+}
+
+.tcw-calendar-card {
+	position: fixed;
+	left: var(--tcw-calendar-card-left);
+	right: var(--tcw-calendar-card-right);
+	top: var(--tcw-calendar-card-top);
+	bottom: var(--tcw-calendar-card-bottom);
+	width: var(--tcw-calendar-card-width);
+	z-index: var(--tcw-calendar-layer, var(--layer-tooltip));
+	pointer-events: none;
+	padding: var(--tcw-calendar-space-4) var(--tcw-calendar-space-5);
+	background: var(--tcw-calendar-bg, var(--background-primary));
+	border: var(--tcw-calendar-line) solid var(--tcw-color-border, var(--background-modifier-border));
+	border-radius: var(--tcw-calendar-radius-card, var(--radius-m));
+	box-shadow: var(--tcw-calendar-shadow, var(--shadow-s));
+	font-size: var(--tcw-calendar-font-card, var(--font-ui-small));
+	display: flex;
+	flex-direction: column;
+	gap: var(--tcw-calendar-space-2);
+	overflow-wrap: anywhere;
+}
+
+.tcw-calendar-card-title {
+	font-weight: 600;
+}
+
+/* The card's tasks look as in the day, with the whole text and the tags below it. */
+.tcw-calendar-card .tcw-calendar-task {
+	flex-direction: column;
+	align-items: flex-start;
+	white-space: normal;
+	font-size: inherit;
+	padding-top: var(--tcw-calendar-space-2);
+	border-top: var(--tcw-calendar-line) solid var(--tcw-color-border, var(--background-modifier-border));
+}
+
+.tcw-calendar-card-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--tcw-calendar-space-3);
+	font-size: var(--tcw-calendar-font-small, var(--font-ui-smaller));
+}
+
+/* A tag without a palette colour leaves --tag-color unset and keeps the card's colour. */
+.tcw-calendar-card-tags > span {
+	color: var(--tag-color);
+}
+
+.tcw-calendar-task.overdue > span {
+	color: var(--tcw-calendar-overdue, var(--text-error));
+}

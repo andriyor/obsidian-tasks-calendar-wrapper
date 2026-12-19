@@ -1,6 +1,6 @@
 /**
  * Copy style guide: use sentence case for names, buttons and titles; keep product names as written:
- * Tasks, Obsidian, Dataview, Tasks Timeline, Tasks Calendar Wrapper, GitHub. Names have no full stop;
+ * Tasks, Obsidian, Dataview, Tasks Timeline, Tasks Calendar, Tasks Calendar Wrapper, GitHub. Names have no full stop;
  * descriptions are full sentences with one. Concatenated prefixes/suffixes retain their required spaces,
  * and supplied task/note text and error reasons keep their spelling and punctuation.
  * Use the fixed nouns timeline (view), note (file), task, quick entry, and Focus on today.
@@ -98,12 +98,24 @@ export const copy = freezeCopy({
 		priorityPrefix: "Priority: ",
 		prioritySuffix: " priority",
 	},
+	calendar: {
+		displayText: "Tasks Calendar",
+		toggleSidePanels: "Toggle side panels",
+		previousMonth: "Previous month",
+		nextMonth: "Next month",
+		today: "Today",
+		previousGlyph: "‹",
+		nextGlyph: "›",
+		doneMark: "☑ ",
+		todoMark: "☐ ",
+	},
 	timeline: {
 		displayText: "Tasks Timeline",
 		focusOnToday: "Focus on today",
 		focusOnTodayAria: "Focus on today",
 	},
 	notices: {
+		noDailyNote: (p: { day: string; path: string }) => `No daily note for ${p.day}: ${p.path}`,
 		impossibleDate: (p: { text: string; field: string | undefined; value: string | undefined }) =>
 			`“${p.text}” has a ${p.field} date that does not exist (${p.value}). Nothing was written.`,
 		changeDateWithMenu: (p: { gesture: string; field: string | undefined }) =>
@@ -204,6 +216,7 @@ export const copy = freezeCopy({
 	},
 	commands: {
 		openTimeline: "Open Tasks Timeline",
+		openCalendar: "Open Tasks Calendar",
 		showWhatsNew: "Show what's new",
 	},
 	modals: {

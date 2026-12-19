@@ -402,6 +402,10 @@ const fragmentRoles: Readonly<Record<string, TimelineCopyRole>> = {
 	"notices.couldNotUndo": "prefix",
 	"notices.touchMenu": "phrase",
 	"notices.rightClick": "phrase",
+	"calendar.previousGlyph": "glyph",
+	"calendar.nextGlyph": "glyph",
+	"calendar.doneMark": "glyph",
+	"calendar.todoMark": "glyph",
 };
 const errorTails = new Set([
 	"writeFailure",
@@ -410,6 +414,7 @@ const errorTails = new Set([
 	"openFailure",
 	"fileMissing",
 	"reloadFailure",
+	"noDailyNote",
 ]);
 const noticeLabels = new Set(["editNotSaved", "editChangedBack", "copy", "openNote", "redo", "undo"]);
 const modalSentences = new Set(["createNoteMessage", "removeRecurrenceMessage", "support"]);
@@ -417,7 +422,7 @@ const modalSentences = new Set(["createNoteMessage", "removeRecurrenceMessage", 
 function timelineRole(name: string): TimelineCopyRole {
 	if (fragmentRoles[name]) return fragmentRoles[name];
 	const [group, key] = name.split(".");
-	if (["counters", "quickEntry", "row", "timeline", "commands", "menus"].includes(group)) return "label";
+	if (["counters", "quickEntry", "row", "timeline", "calendar", "commands", "menus"].includes(group)) return "label";
 	if (group === "modals") return modalSentences.has(key) ? "sentence" : "label";
 	if (group === "notices") return errorTails.has(key) ? "error" : noticeLabels.has(key) ? "label" : "sentence";
 	assert.fail(`copy.${name}: assign the new group a text role`);
@@ -432,16 +437,25 @@ function labelText(text: string, name: string): void {
 	assert.match(words, /^\p{Lu}/u, `${name}: labels need English text beginning with a capital`);
 	assert.doesNotMatch(words, /\.$/u, `${name}: labels have no final full stop`);
 	for (const [product] of words.matchAll(
-		/\b(?:tasks calendar wrapper|tasks timeline|obsidian|dataview|github|utf-8)\b/giu,
+		/\b(?:tasks calendar wrapper|tasks calendar|tasks timeline|obsidian|dataview|github|utf-8)\b/giu,
 	))
 		assert.ok(
-			["Tasks Calendar Wrapper", "Tasks Timeline", "Obsidian", "Dataview", "GitHub", "UTF-8"].includes(product),
+			[
+				"Tasks Calendar Wrapper",
+				"Tasks Calendar",
+				"Tasks Timeline",
+				"Obsidian",
+				"Dataview",
+				"GitHub",
+				"UTF-8",
+			].includes(product),
 			`${name}: retain product spelling (${product})`,
 		);
 	const fixed = words
 		.replace(/\{[A-Za-z_$][\w$]*\}/gu, "value")
-		.replace(/\b(?:Tasks Calendar Wrapper|Tasks Timeline|Obsidian|Dataview|GitHub|Tasks|UTF-8)\b/gu, (product) =>
-			product.toLowerCase(),
+		.replace(
+			/\b(?:Tasks Calendar Wrapper|Tasks Calendar|Tasks Timeline|Obsidian|Dataview|GitHub|Tasks|UTF-8)\b/gu,
+			(product) => product.toLowerCase(),
 		)
 		.replace(/^\p{Lu}/u, (first) => first.toLowerCase());
 	assert.doesNotMatch(fixed, /(?:^|[^\p{L}\p{N}])\p{Lu}/u, `${name}: use sentence case`);
@@ -486,7 +500,10 @@ function assertTimelineText(text: string, role: TimelineCopyRole, name: string):
 		return;
 	}
 	assert.ok(
-		name === "quickEntry.addGlyph" || name === "row.menuGlyph" || name === "row.modifyGlyph",
+		name === "quickEntry.addGlyph" ||
+			name === "row.menuGlyph" ||
+			name === "row.modifyGlyph" ||
+			name.startsWith("calendar."),
 		`${name}: only declared visual glyphs are exempt`,
 	);
 }

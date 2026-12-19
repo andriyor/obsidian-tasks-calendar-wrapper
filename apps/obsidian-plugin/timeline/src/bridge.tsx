@@ -1,5 +1,6 @@
 import * as React from "react";
 import {
+	CalendarView,
 	HostContext,
 	QuickEntryHandlerContext,
 	TaskItemEventHandlersContext,
@@ -113,15 +114,19 @@ export function bridgeTree(props: BridgeProps, state: BridgeState, actions: Brid
 		<HostContext.Provider value={props.host}>
 			<QuickEntryHandlerContext.Provider value={quickEntryHandlers}>
 				<TaskItemEventHandlersContext.Provider value={actions.getTaskItemHandlers()}>
-					<Timeline
-						viewState={props.viewState.store}
-						viewActions={props.viewState.actions}
-						userOptions={userOptions}
-						tasks={tasks}
-						pendingWrites={props.pendingWrites}
-						quickFilter={state.quickFilter}
-						queryEnv={(now) => actions.queryEnvFor(now, tasks, userOptions)}
-					/>
+					{props.layout === "calendar" ? (
+						<CalendarView userOptions={userOptions} tasks={tasks} onOpenDay={actions.handleOpenDailyNote} />
+					) : (
+						<Timeline
+							viewState={props.viewState.store}
+							viewActions={props.viewState.actions}
+							userOptions={userOptions}
+							tasks={tasks}
+							pendingWrites={props.pendingWrites}
+							quickFilter={state.quickFilter}
+							queryEnv={(now) => actions.queryEnvFor(now, tasks, userOptions)}
+						/>
+					)}
 				</TaskItemEventHandlersContext.Provider>
 			</QuickEntryHandlerContext.Provider>
 		</HostContext.Provider>

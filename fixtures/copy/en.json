@@ -72,12 +72,24 @@
 		"priorityPrefix": "Priority: ",
 		"prioritySuffix": " priority"
 	},
+	"calendar": {
+		"displayText": "Tasks Calendar",
+		"toggleSidePanels": "Toggle side panels",
+		"previousMonth": "Previous month",
+		"nextMonth": "Next month",
+		"today": "Today",
+		"previousGlyph": "‹",
+		"nextGlyph": "›",
+		"doneMark": "☑ ",
+		"todoMark": "☐ "
+	},
 	"timeline": {
 		"displayText": "Tasks Timeline",
 		"focusOnToday": "Focus on today",
 		"focusOnTodayAria": "Focus on today"
 	},
 	"notices": {
+		"noDailyNote": "No daily note for {day}: {path}",
 		"impossibleDate": "“{text}” has a {field} date that does not exist ({value}). Nothing was written.",
 		"changeDateWithMenu": " Use {gesture} and choose “Pick {field} date…”.",
 		"touchMenu": "the task menu (⋯)",
@@ -146,6 +158,7 @@
 	},
 	"commands": {
 		"openTimeline": "Open Tasks Timeline",
+		"openCalendar": "Open Tasks Calendar",
 		"showWhatsNew": "Show what's new"
 	},
 	"modals": {
