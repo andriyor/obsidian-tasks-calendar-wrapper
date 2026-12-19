@@ -26,6 +26,8 @@ type CalendarViewProps = Readonly<{
 type Hover = { day: DayKey; rect: DOMRect; doc: Document };
 
 const CARD_WIDTH = 320;
+const MONTH_FORMAT = "MMMM YYYY";
+const WEEKDAY_FORMAT = "ddd";
 
 /** Link syntax shown as its text, e.g. [[Note|label]] as "label". */
 const plainText = (text: string) =>
@@ -79,19 +81,19 @@ export function CalendarView({ userOptions, tasks, onOpenDay }: CalendarViewProp
 		<div className="tcw-calendar">
 			<div className="tcw-calendar-header">
 				<button onClick={() => showMonth(-1)} aria-label={copy.calendar.previousMonth}>
-					‹
+					{copy.calendar.previousGlyph}
 				</button>
 				<button onClick={() => showMonth(undefined)}>{copy.calendar.today}</button>
 				<button onClick={() => showMonth(1)} aria-label={copy.calendar.nextMonth}>
-					›
+					{copy.calendar.nextGlyph}
 				</button>
-				<span className="tcw-calendar-title">{month.format(copy.calendar.monthFormat)}</span>
+				<span className="tcw-calendar-title">{month.format(MONTH_FORMAT)}</span>
 				<span className="tcw-calendar-tags">
 					{Object.entries(userOptions.tagColorPalette).map(([tag, color]) => (
 						<button
 							key={tag}
 							className="tcw-calendar-tag"
-							style={{ "--tcw-tag-color": color } as React.CSSProperties}
+							style={{ "--tag-color": color } as React.CSSProperties}
 							aria-pressed={picked.has(tag)}
 							onClick={() => togglePicked(tag)}
 						>
@@ -103,7 +105,7 @@ export function CalendarView({ userOptions, tasks, onOpenDay }: CalendarViewProp
 			<div className="tcw-calendar-grid">
 				{grid[0].map((day) => (
 					<div className="tcw-calendar-weekday" key={"weekday-" + day}>
-						{moment(day).format(copy.calendar.weekdayFormat)}
+						{moment(day).format(WEEKDAY_FORMAT)}
 					</div>
 				))}
 				{grid.flat().map((day) => (
@@ -136,7 +138,9 @@ export function CalendarView({ userOptions, tasks, onOpenDay }: CalendarViewProp
 										<input
 											type="checkbox"
 											checked={status === TaskStatus.done}
-											onClick={(e) => void handlers.handleCompleteTask(rowModel(resolved), e.nativeEvent)}
+											onClick={(e) =>
+												void handlers.handleCompleteTask(rowModel(resolved), e.nativeEvent)
+											}
 											readOnly
 										/>
 										<span onClick={() => handlers.handleOpenFile(task.path, task.position)}>
@@ -172,14 +176,21 @@ function HoverCard({
 	const { dateFormat, tagColorPalette } = userOptions;
 	const win = doc.defaultView ?? window;
 	// Beside the day, on the side with room; level with its top, or its bottom in the lower half of the window.
-	const place: React.CSSProperties = {
-		...(rect.right + CARD_WIDTH + 8 <= win.innerWidth
-			? { left: rect.right + 4 }
-			: { right: win.innerWidth - rect.left + 4 }),
-		...(rect.top > win.innerHeight / 2 ? { bottom: win.innerHeight - rect.bottom } : { top: rect.top }),
-	};
+	const right = rect.right + CARD_WIDTH + 8 <= win.innerWidth;
+	const below = rect.top > win.innerHeight / 2;
 	return createPortal(
-		<div className="tcw-calendar-card" style={{ ...place, width: CARD_WIDTH }}>
+		<div
+			className="tcw-calendar-card"
+			style={
+				{
+					"--tcw-calendar-card-left": right ? `${rect.right + 4}px` : "auto",
+					"--tcw-calendar-card-right": right ? "auto" : `${win.innerWidth - rect.left + 4}px`,
+					"--tcw-calendar-card-top": below ? "auto" : `${rect.top}px`,
+					"--tcw-calendar-card-bottom": below ? `${win.innerHeight - rect.bottom}px` : "auto",
+					"--tcw-calendar-card-width": `${CARD_WIDTH}px`,
+				} as React.CSSProperties
+			}
+		>
 			<div className="tcw-calendar-card-title">{moment(day).format(dateFormat)}</div>
 			{tasks.map(({ task, status, visual }) => (
 				<div key={task.id} className={"tcw-calendar-task " + status}>
@@ -190,7 +201,7 @@ function HoverCard({
 					{task.tags.length > 0 && (
 						<div className="tcw-calendar-card-tags">
 							{[...new Set(task.tags)].map((tag) => (
-								<span key={tag} style={{ color: tagColorPalette[tag] }}>
+								<span key={tag} style={{ "--tag-color": tagColorPalette[tag] } as React.CSSProperties}>
 									{tag}
 								</span>
 							))}

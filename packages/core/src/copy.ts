@@ -1,6 +1,6 @@
 /**
  * Copy style guide: use sentence case for names, buttons and titles; keep product names as written:
- * Tasks, Obsidian, Dataview, Tasks Timeline, Tasks Calendar Wrapper, GitHub. Names have no full stop;
+ * Tasks, Obsidian, Dataview, Tasks Timeline, Tasks Calendar, Tasks Calendar Wrapper, GitHub. Names have no full stop;
  * descriptions are full sentences with one. Concatenated prefixes/suffixes retain their required spaces,
  * and supplied task/note text and error reasons keep their spelling and punctuation.
  * Use the fixed nouns timeline (view), note (file), task, quick entry, and Focus on today.
@@ -104,8 +104,8 @@ export const copy = freezeCopy({
 		previousMonth: "Previous month",
 		nextMonth: "Next month",
 		today: "Today",
-		monthFormat: "MMMM YYYY",
-		weekdayFormat: "ddd",
+		previousGlyph: "‹",
+		nextGlyph: "›",
 		doneMark: "☑ ",
 		todoMark: "☐ ",
 	},
