@@ -295,6 +295,8 @@ test("every tcw token reference is defined in a scoped rule or by a timeline com
 		".tasks-calendar-wrapper-settings",
 		".tasks-calendar-wrapper-setting-warning",
 		".tasks-calendar-wrapper-whats-new",
+		".tcw-calendar",
+		".tcw-calendar-card",
 	]);
 	for (const { selectors, body } of rules) {
 		for (const [name] of declarations(body).filter(([name]) => name.startsWith("--tcw-"))) {
@@ -309,6 +311,7 @@ test("every tcw token reference is defined in a scoped rule or by a timeline com
 	definitions.add("--tcw-day-estimate");
 	assert.match(readFileSync("../../packages/ui/src/timeline/Windowed.tsx", "utf8"), /"--tcw-gap-height"\s*:/);
 	definitions.add("--tcw-gap-height");
+	assert.match(readFileSync("../../packages/ui/src/calendarview.tsx", "utf8"), /"--tcw-calendar-card-width"\s*:/);
 	for (const [, name] of css.matchAll(/var\(\s*(--tcw-[\w-]+)/g)) assert.ok(definitions.has(name), name);
 	for (const name of timelineTokens().keys()) resolvedTokens(`var(${name})`);
 });

@@ -410,14 +410,17 @@ function readInlineFields(
 	};
 }
 
-/** Takes the hashtags out of the text, but those inside links, and adds them to the tags; duplicates are kept. */
+/**
+ * Takes the hashtags out of the text, but those inside links and those of digits only, which Obsidian does not
+ * count as tags (an issue number like #62), and adds them to the tags; duplicates are kept.
+ */
 function takeHashtags(
 	visual: string,
 	tags: readonly string[],
 ): { readonly visual: string; readonly tags: readonly string[] } {
 	const links = [...visual.matchAll(TaskRegularExpressions.linkRegex)].map((m) => [m.index, m.index + m[0].length]);
 	const found = [...visual.matchAll(TaskRegularExpressions.hashTags)].filter(
-		(m) => !links.some(([start, end]) => m.index >= start && m.index < end),
+		(m) => !links.some(([start, end]) => m.index >= start && m.index < end) && !/^#\d+$/.test(m[0].trim()),
 	);
 	if (found.length === 0) return { visual, tags: Object.freeze([...tags]) };
 	let rest = "";

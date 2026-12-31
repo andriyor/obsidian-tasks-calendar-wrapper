@@ -180,8 +180,8 @@ date Tuesday, Jan, 20
   task scheduled: fix the bug in the middle | in 5 days · Highest priority · Priorities > Priorities
   task scheduled: task with and and tags | in 5 days · Structure > Text · work · work/admin · home · single · project
   task scheduled: task with a footnote1 | in 5 days · Structure > More syntax · single · project
-  task scheduled: call about issue | in 5 days · Structure > Tags and markers · single · project · 123
-  task scheduled: plan goals with and | in 5 days · Structure > Tags and markers · Q1-2026 · 日本語/タグ · single · project · 2026
+  task scheduled: call about issue #123 | in 5 days · Structure > Tags and markers · single · project
+  task scheduled: plan #2026 goals with and | in 5 days · Structure > Tags and markers · Q1-2026 · 日本語/タグ · single · project
   task scheduled: url anchor docs and word#notatag | in 5 days · Structure > Tags and markers · single · project
   task process: no space after the emojis | Yesterday · Tomorrow · in 5 days · Emoji dates > Emoji dates
 date Wednesday, Jan, 21

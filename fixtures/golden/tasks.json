@@ -2920,7 +2920,7 @@
 		},
 		"lineCount": 1,
 		"text": "- [ ] call about issue #123 📅 2026-01-20",
-		"visual": "call about issue",
+		"visual": "call about issue #123",
 		"symbol": "-",
 		"statusMarker": " ",
 		"status": "scheduled",
@@ -2933,8 +2933,7 @@
 		"tags": [
 			"#single",
 			"#project",
-			"",
-			"#123"
+			""
 		],
 		"dailyNote": false,
 		"order": 3,
@@ -2975,7 +2974,7 @@
 		},
 		"lineCount": 1,
 		"text": "- [ ] plan #2026 goals with #Q1-2026 and #日本語/タグ 📅 2026-01-20",
-		"visual": "plan goals with and",
+		"visual": "plan #2026 goals with and",
 		"symbol": "-",
 		"statusMarker": " ",
 		"status": "scheduled",
@@ -2991,7 +2990,6 @@
 			"#single",
 			"#project",
 			"",
-			"#2026",
 			"#Q1-2026",
 			"#日本語/タグ"
 		],

@@ -14,10 +14,12 @@ const RGI_EMOJI = "\\p{RGI_Emoji}";
 
 /**
  * One emoji without a ZWJ: a skin tone sequence, an emoji-presentation character, a pictograph that U+FE0F turns into
- * an emoji, or a pictograph too new for the engine's Unicode data. Tag characters follow for subdivision flags.
+ * an emoji, or a pictograph too new for the engine's Unicode data. Tag characters follow for subdivision flags. A
+ * pictograph counts as too new only while it is unassigned (Cn): up to Unicode 16, assigned symbols such as ★ were
+ * Extended_Pictographic without being emoji.
  */
 const EMOJI_ELEMENT =
-	"(?:\\p{Emoji_Modifier_Base}\\p{Emoji_Modifier}|\\p{Emoji_Presentation}|\\p{Extended_Pictographic}\\uFE0F|(?!\\p{Emoji})\\p{Extended_Pictographic})(?:[\\u{E0020}-\\u{E007E}]+\\u{E007F})?";
+	"(?:\\p{Emoji_Modifier_Base}\\p{Emoji_Modifier}|\\p{Emoji_Presentation}|\\p{Extended_Pictographic}\\uFE0F|(?!\\p{Emoji})(?=\\p{Cn})\\p{Extended_Pictographic})(?:[\\u{E0020}-\\u{E007E}]+\\u{E007F})?";
 
 /**
  * `\p{RGI_Emoji}` rebuilt from properties the `u` flag knows. It matches the same flags, keycaps and ZWJ sequences,

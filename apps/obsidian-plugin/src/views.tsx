@@ -39,6 +39,7 @@ import { defaultUserOptions, UserOption } from "./useroptions";
 import { createUiHost, type PluginUiHost } from "./uihost";
 
 export const TIMELINE_VIEW = "tasks_timeline_view";
+export const CALENDAR_VIEW = "tasks_calendar_view";
 
 export { heldOf } from "./state/timeline";
 
@@ -50,8 +51,10 @@ export function timelineTaskIndex(app: App): SharedTaskIndex {
 	return createSharedTaskIndex({ app, moment, parseKey: () => parseKeyOf(moment) });
 }
 
-export class TasksTimelineView extends ItemView {
+/** A view that renders the tasks it reads from the shared task index, as a timeline or as a month calendar. */
+export abstract class TasksView extends ItemView {
 	private root?: Root;
+	protected abstract readonly layout: "timeline" | "calendar";
 	/** The component that owns this view's row markdown renders; unloaded when the view closes. */
 	private readonly markdownOwner = this.addChild(new Component());
 	private timelineHandle?: TimelineHandle;
@@ -196,6 +199,7 @@ export class TasksTimelineView extends ItemView {
 		this.root.render(
 			<ObsidianBridge
 				plugin={this}
+				layout={this.layout}
 				host={this.uiHost}
 				store={this.store}
 				viewState={this.viewState}
@@ -483,6 +487,10 @@ export class TasksTimelineView extends ItemView {
 		this.pushedDay = undefined;
 		if (this.pushSkippedInReload) this.reloadAgain = true;
 	}
+}
+
+export class TasksTimelineView extends TasksView {
+	protected readonly layout = "timeline";
 
 	getViewType(): string {
 		return TIMELINE_VIEW;
@@ -494,5 +502,34 @@ export class TasksTimelineView extends ItemView {
 
 	getIcon(): string {
 		return "calendar-clock";
+	}
+}
+
+export class TasksCalendarView extends TasksView {
+	protected readonly layout = "calendar";
+
+	async onOpen(): Promise<void> {
+		await super.onOpen();
+		// Collapse both side panels if either is open, otherwise expand both
+		this.addAction("columns-3", copy.calendar.toggleSidePanels, () => {
+			const { leftSplit, rightSplit } = this.app.workspace;
+			const collapse = !leftSplit.collapsed || !rightSplit.collapsed;
+			for (const split of [leftSplit, rightSplit]) {
+				if (collapse) split.collapse();
+				else split.expand();
+			}
+		});
+	}
+
+	getViewType(): string {
+		return CALENDAR_VIEW;
+	}
+
+	getDisplayText(): string {
+		return copy.calendar.displayText;
+	}
+
+	getIcon(): string {
+		return "calendar-days";
 	}
 }

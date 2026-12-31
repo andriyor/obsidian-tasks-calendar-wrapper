@@ -23,6 +23,14 @@ export const RELEASE_NOTES: ReleaseNote[] = [
 		],
 	},
 	{
+		version: "0.5.0-beta.1",
+		items: [
+			"Run Open Tasks Calendar to see the timeline's tasks on a month calendar. Each task shows its first palette tag's colour, and you can filter by the palette's tags.",
+			"Hover a day to see a card of its tasks, and click a day to open its daily note.",
+			"Hashtags of digits only, such as an issue number like #62, stay in the task's text and are no longer tags, as in Obsidian.",
+		],
+	},
+	{
 		version: "0.4.0",
 		items: [
 			"This version needs Obsidian 1.11.4 or later. The rebuilt plugin also supports older desktop installers and iOS 15 and 16.",

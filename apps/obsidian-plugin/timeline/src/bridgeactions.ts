@@ -54,6 +54,8 @@ const defaultObsidianBridgeProps = {
 };
 export type BridgeProps = Readonly<typeof defaultObsidianBridgeProps> & {
 	readonly host: UiHost;
+	/** Timeline unless set. */
+	readonly layout?: "timeline" | "calendar";
 	readonly viewState: ViewStateHandle;
 	readonly writer: Pick<TaskWriter, "insert" | "write" | "editInTasksDialog" | "refuseIfNotReread">;
 	readonly ledger?: ShiftLedger;
@@ -112,6 +114,7 @@ export interface BridgeActions {
 	confirmCreateNote(path: string): Promise<boolean>;
 	handleTagClick(tag: string): void;
 	handleOpenFile(path: string, position: Pos, evt?: UserEvent): void;
+	handleOpenDailyNote(day: DayKey): void;
 	handleModifyTask(model: TaskRowModel, evt: UserEvent): Promise<WriteResult | void>;
 	handleCompleteTask(model: TaskRowModel, evt: UserEvent): Promise<WriteResult | void>;
 	handleRowMenu(model: TaskRowModel, evt: MouseEvent): void;
@@ -262,6 +265,29 @@ export function createBridgeActions(
 
 		handleOpenFile(path: string, position: Pos, evt?: UserEvent) {
 			openNoteAt(app, path, position.start.line, evt).catch((reason) => openFailed(path, reason));
+		},
+
+		/** Opens the daily note of a day in a new tab, found by the daily note folder and format options. */
+		handleOpenDailyNote(day: DayKey) {
+			const { dailyNoteFolder, dailyNoteFormat } = getState().userOptions;
+			const path = normalizePath(`${dailyNoteFolder}/${moment(day).format(dailyNoteFormat)}.md`);
+			const file = app.vault.getFileByPath(path);
+			if (!file) {
+				reportNotice(copy.notices.noDailyNote({ day, path }), ERROR_NOTICE_MS);
+				return;
+			}
+			app.workspace
+				.getLeaf("tab")
+				.openFile(file)
+				.catch((reason) =>
+					reportNotice(
+						copy.notices.openFailure({
+							path,
+							reason: reason instanceof Error ? reason.message : String(reason),
+						}),
+						ERROR_NOTICE_MS,
+					),
+				);
 		},
 
 		async handleModifyTask(model: TaskRowModel, evt: MouseEvent): Promise<WriteResult | void> {
