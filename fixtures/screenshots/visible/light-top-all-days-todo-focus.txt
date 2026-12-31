@@ -179,8 +179,8 @@ date Tuesday, Jan, 20
   task scheduled highlighted: fix the bug in the middle | in 5 days · Highest priority · Priorities > Priorities
   task scheduled highlighted: task with and and tags | in 5 days · Structure > Text · work · work/admin · home · single · project
   task scheduled highlighted: task with a footnote1 | in 5 days · Structure > More syntax · single · project
-  task scheduled highlighted: call about issue | in 5 days · Structure > Tags and markers · single · project · 123
-  task scheduled highlighted: plan goals with and | in 5 days · Structure > Tags and markers · Q1-2026 · 日本語/タグ · single · project · 2026
+  task scheduled highlighted: call about issue #123 | in 5 days · Structure > Tags and markers · single · project
+  task scheduled highlighted: plan #2026 goals with and | in 5 days · Structure > Tags and markers · Q1-2026 · 日本語/タグ · single · project
   task scheduled highlighted: url anchor docs and word#notatag | in 5 days · Structure > Tags and markers · single · project
   task process highlighted: no space after the emojis | Yesterday · Tomorrow · in 5 days · Emoji dates > Emoji dates
 date Wednesday, Jan, 21

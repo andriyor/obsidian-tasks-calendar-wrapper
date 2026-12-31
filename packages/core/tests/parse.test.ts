@@ -499,6 +499,12 @@ test("a hashtag inside a link stays in the text and is no tag", () => {
 	assert.deepEqual(parsed.tags, ["#work"]);
 });
 
+test("a hashtag of digits only, such as an issue number, stays in the text and is no tag", () => {
+	const parsed = task("- [ ] fix issue #62 #work #2026q1");
+	assert.equal(parsed.visual, "fix issue #62");
+	assert.deepEqual(parsed.tags, ["#work", "#2026q1"]);
+});
+
 test("taking out a leading hashtag leaves the space after it", () => {
 	const parsed = task("- [ ] #work call Bob");
 	assert.equal(parsed.visual, " call Bob");
