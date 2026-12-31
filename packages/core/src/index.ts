@@ -22,6 +22,7 @@ export * from "./status";
 export * from "./syntax";
 export * from "./tags";
 export * from "./task";
+export * from "./visibility";
 export * from "./whatsnew";
 export * from "./window";
 export * from "./write";
