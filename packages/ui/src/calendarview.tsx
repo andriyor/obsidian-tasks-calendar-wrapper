@@ -33,6 +33,10 @@ const WEEKDAY_FORMAT = "ddd";
 const plainText = (text: string) =>
 	text.replace(/\[\[([^\]|]*)\|?([^\]]*)\]\]/g, (_, target: string, label: string) => label || target);
 
+/** The palette colour of the task's first tag that has one. */
+const tagColor = (task: Task, palette: TimelineOptions["tagColorPalette"]) =>
+	task.tags.map((tag) => palette[tag]).find(Boolean);
+
 /** A month grid of the tasks the timeline shows, each on the day calendarDay picks for it. */
 export function CalendarView({ userOptions, tasks, onOpenDay }: CalendarViewProps) {
 	const host = useHost();
@@ -134,7 +138,15 @@ export function CalendarView({ userOptions, tasks, onOpenDay }: CalendarViewProp
 							.map((resolved) => {
 								const { task, status, visual } = resolved;
 								return (
-									<div key={task.id} className={"tcw-calendar-task " + status}>
+									<div
+										key={task.id}
+										className={"tcw-calendar-task " + status}
+										style={
+											{
+												"--tag-color": tagColor(task, userOptions.tagColorPalette),
+											} as React.CSSProperties
+										}
+									>
 										<input
 											type="checkbox"
 											checked={status === TaskStatus.done}
@@ -193,7 +205,11 @@ function HoverCard({
 		>
 			<div className="tcw-calendar-card-title">{moment(day).format(dateFormat)}</div>
 			{tasks.map(({ task, status, visual }) => (
-				<div key={task.id} className={"tcw-calendar-task " + status}>
+				<div
+					key={task.id}
+					className={"tcw-calendar-task " + status}
+					style={{ "--tag-color": tagColor(task, tagColorPalette) } as React.CSSProperties}
+				>
 					<span>
 						{status === TaskStatus.done ? copy.calendar.doneMark : copy.calendar.todoMark}
 						{plainText(visual)}

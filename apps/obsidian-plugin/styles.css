@@ -1562,13 +1562,16 @@ body.is-mobile .tasks-calendar-wrapper-settings input {
 	overflow: hidden;
 }
 
+/* The colour of the task's first palette tag; unset keeps the day's colour. */
 .tcw-calendar-task > span {
+	color: var(--tag-color);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	cursor: pointer;
 }
 
 .tcw-calendar-task > input {
+	accent-color: var(--tag-color);
 	margin: 0;
 	flex-shrink: 0;
 }
